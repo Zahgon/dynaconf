@@ -444,12 +444,6 @@ class Box(dict):
         super().clear()
         self._box_config['__safe_keys'].clear()
 
-    def popitem(self):
-        try:
-            key = next(self.__iter__())
-        except StopIteration:
-            raise BoxKeyError('Empty box') from None
-        return key, self.pop(key)
 
     def __repr__(self):
         return f'<Box: {self.to_dict()}>'
@@ -492,32 +486,6 @@ class Box(dict):
         for k in kwargs:
             self.__convert_and_store(k, kwargs[k])
 
-    def merge_update(self, __m=None, **kwargs):
-        def convert_and_set(k, v):
-            intact_type = (self._box_config['box_intact_types'] and isinstance(v, self._box_config['box_intact_types']))
-            if isinstance(v, dict) and not intact_type:
-                # Box objects must be created in case they are already
-                # in the `converted` box_config set
-                v = self.__class__(v, **self.__box_config())
-                if k in self and isinstance(self[k], dict):
-                    if isinstance(self[k], Box):
-                        self[k].merge_update(v)
-                    else:
-                        self[k].update(v)
-                    return
-            if isinstance(v, list) and not intact_type:
-                v = box.BoxList(v, **self.__box_config())
-            self.__setitem__(k, v)
-
-        if __m:
-            if hasattr(__m, 'keys'):
-                for key in __m:
-                    convert_and_set(key, __m[key])
-            else:
-                for key, value in __m:
-                    convert_and_set(key, value)
-        for key in kwargs:
-            convert_and_set(key, kwargs[key])
 
     def setdefault(self, item, default=None):
         if item in self:
@@ -594,7 +562,7 @@ class Box(dict):
         :param json_kwargs: additional arguments to pass to json.dump(s)
         :return: string of JSON (if no filename provided)
         """
-        return _to_json(self.to_dict(), filename=filename, encoding=encoding, errors=errors, **json_kwargs)
+        pass
 
     @classmethod
     def from_json(cls, json_string: str = None, filename: Union[str, Path] = None, encoding: str = 'utf-8',

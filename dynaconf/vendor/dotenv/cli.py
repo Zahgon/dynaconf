@@ -39,10 +39,7 @@ def cli(ctx, file, quote):
 def list(ctx):
     # type: (click.Context) -> None
     '''Display all the stored key/value.'''
-    file = ctx.obj['FILE']
-    dotenv_as_dict = dotenv_values(file)
-    for k, v in dotenv_as_dict.items():
-        click.echo('%s=%s' % (k, v))
+    pass
 
 
 @cli.command()
@@ -52,13 +49,7 @@ def list(ctx):
 def set(ctx, key, value):
     # type: (click.Context, Any, Any) -> None
     '''Store the given key/value.'''
-    file = ctx.obj['FILE']
-    quote = ctx.obj['QUOTE']
-    success, key, value = set_key(file, key, value, quote)
-    if success:
-        click.echo('%s=%s' % (key, value))
-    else:
-        exit(1)
+    pass
 
 
 @cli.command()

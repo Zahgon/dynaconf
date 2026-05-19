@@ -136,9 +136,6 @@ class LineCol(object):
             self.data = {}
         self.data[key] = data
 
-    def key(self, k):
-        # type: (Any) -> Any
-        return self._kv(k, 0, 1)
 
     def value(self, k):
         # type: (Any) -> Any
@@ -151,17 +148,7 @@ class LineCol(object):
         data = self.data[k]
         return data[x0], data[x1]
 
-    def item(self, idx):
-        # type: (Any) -> Any
-        if self.data is None:
-            return None
-        return self.data[idx][0], self.data[idx][1]
 
-    def add_idx_line_col(self, key, data):
-        # type: (Any, Any) -> None
-        if self.data is None:
-            self.data = {}
-        self.data[key] = data
 
 
 class Tag(object):
@@ -180,12 +167,6 @@ class Tag(object):
 
 
 class CommentedBase(object):
-    @property
-    def ca(self):
-        # type: () -> Any
-        if not hasattr(self, Comment.attrib):
-            setattr(self, Comment.attrib, Comment())
-        return getattr(self, Comment.attrib)
 
     def yaml_end_comment_extend(self, comment, clear=False):
         # type: (Any, bool) -> None
@@ -222,15 +203,7 @@ class CommentedBase(object):
         """overwrites any preceding comment lines on an object
         expects comment to be without `#` and possible have multiple lines
         """
-        from .error import CommentMark
-        from .tokens import CommentToken
-
-        pre_comments = self._yaml_get_pre_comment()
-        if comment[-1] == '\n':
-            comment = comment[:-1]  # strip final newline if there
-        start_mark = CommentMark(indent)
-        for com in comment.split('\n'):
-            pre_comments.append(CommentToken('# ' + com + '\n', start_mark, None))
+        pass
 
     def yaml_set_comment_before_after_key(
         self, key, before=None, indent=0, after=None, after_indent=None
@@ -239,33 +212,7 @@ class CommentedBase(object):
         """
         expects comment (before/after) to be without `#` and possible have multiple lines
         """
-        from dynaconf.vendor.ruamel.yaml.error import CommentMark
-        from dynaconf.vendor.ruamel.yaml.tokens import CommentToken
-
-        def comment_token(s, mark):
-            # type: (Any, Any) -> Any
-            # handle empty lines as having no comment
-            return CommentToken(('# ' if s else "") + s + '\n', mark, None)
-
-        if after_indent is None:
-            after_indent = indent + 2
-        if before and (len(before) > 1) and before[-1] == '\n':
-            before = before[:-1]  # strip final newline if there
-        if after and after[-1] == '\n':
-            after = after[:-1]  # strip final newline if there
-        start_mark = CommentMark(indent)
-        c = self.ca.items.setdefault(key, [None, [], None, None])
-        if before == '\n':
-            c[1].append(comment_token("", start_mark))
-        elif before:
-            for com in before.split('\n'):
-                c[1].append(comment_token(com, start_mark))
-        if after:
-            start_mark = CommentMark(after_indent)
-            if c[3] is None:
-                c[3] = []
-            for com in after.split('\n'):
-                c[3].append(comment_token(com, start_mark))  # type: ignore
+        pass
 
     @property
     def fa(self):
@@ -273,9 +220,7 @@ class CommentedBase(object):
         """format attribute
 
         set_flow_style()/set_block_style()"""
-        if not hasattr(self, Format.attrib):
-            setattr(self, Format.attrib, Format())
-        return getattr(self, Format.attrib)
+        pass
 
     def yaml_add_eol_comment(self, comment, key=NoComment, column=None):
         # type: (Any, Optional[Any], Optional[Any]) -> None
@@ -302,32 +247,13 @@ class CommentedBase(object):
         ct = [CommentToken(comment, start_mark, None), None]
         self._yaml_add_eol_comment(ct, key=key)
 
-    @property
-    def lc(self):
-        # type: () -> Any
-        if not hasattr(self, LineCol.attrib):
-            setattr(self, LineCol.attrib, LineCol())
-        return getattr(self, LineCol.attrib)
 
-    def _yaml_set_line_col(self, line, col):
-        # type: (Any, Any) -> None
-        self.lc.line = line
-        self.lc.col = col
 
     def _yaml_set_kv_line_col(self, key, data):
         # type: (Any, Any) -> None
         self.lc.add_kv_line_col(key, data)
 
-    def _yaml_set_idx_line_col(self, key, data):
-        # type: (Any, Any) -> None
-        self.lc.add_idx_line_col(key, data)
 
-    @property
-    def anchor(self):
-        # type: () -> Any
-        if not hasattr(self, Anchor.attrib):
-            setattr(self, Anchor.attrib, Anchor())
-        return getattr(self, Anchor.attrib)
 
     def yaml_anchor(self):
         # type: () -> Any
@@ -340,12 +266,6 @@ class CommentedBase(object):
         self.anchor.value = value
         self.anchor.always_dump = always_dump
 
-    @property
-    def tag(self):
-        # type: () -> Any
-        if not hasattr(self, Tag.attrib):
-            setattr(self, Tag.attrib, Tag())
-        return getattr(self, Tag.attrib)
 
     def yaml_set_tag(self, value):
         # type: (Any) -> None
@@ -465,14 +385,6 @@ class CommentedSeq(MutableSliceableSequence, list, CommentedBase):  # type: igno
             column = self._yaml_get_columnX(sel_idx)
         return column
 
-    def _yaml_get_pre_comment(self):
-        # type: () -> Any
-        pre_comments = []  # type: List[Any]
-        if self.ca.comment is None:
-            self.ca.comment = [None, pre_comments]
-        else:
-            self.ca.comment[1] = pre_comments
-        return pre_comments
 
     def __deepcopy__(self, memo):
         # type: (Any) -> Any
@@ -548,14 +460,6 @@ class CommentedKeySeq(tuple, CommentedBase):  # type: ignore
             column = self._yaml_get_columnX(sel_idx)
         return column
 
-    def _yaml_get_pre_comment(self):
-        # type: () -> Any
-        pre_comments = []  # type: List[Any]
-        if self.ca.comment is None:
-            self.ca.comment = [None, pre_comments]
-        else:
-            self.ca.comment[1] = pre_comments
-        return pre_comments
 
 
 class CommentedMapView(Sized):
@@ -574,10 +478,6 @@ class CommentedMapView(Sized):
 class CommentedMapKeysView(CommentedMapView, Set):  # type: ignore
     __slots__ = ()
 
-    @classmethod
-    def _from_iterable(self, it):
-        # type: (Any) -> Any
-        return set(it)
 
     def __contains__(self, key):
         # type: (Any) -> Any
@@ -593,10 +493,6 @@ class CommentedMapKeysView(CommentedMapView, Set):  # type: ignore
 class CommentedMapItemsView(CommentedMapView, Set):  # type: ignore
     __slots__ = ()
 
-    @classmethod
-    def _from_iterable(self, it):
-        # type: (Any) -> Any
-        return set(it)
 
     def __contains__(self, item):
         # type: (Any) -> Any
@@ -687,14 +583,6 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
             column = self._yaml_get_columnX(sel_idx)
         return column
 
-    def _yaml_get_pre_comment(self):
-        # type: () -> Any
-        pre_comments = []  # type: List[Any]
-        if self.ca.comment is None:
-            self.ca.comment = [None, pre_comments]
-        else:
-            self.ca.comment[1] = pre_comments
-        return pre_comments
 
     def update(self, vals):
         # type: (Any) -> None
@@ -724,28 +612,7 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
     def mlget(self, key, default=None, list_ok=False):
         # type: (Any, Any, Any) -> Any
         """multi-level get that expects dicts within dicts"""
-        if not isinstance(key, list):
-            return self.get(key, default)
-        # assume that the key is a list of recursively accessible dicts
-
-        def get_one_level(key_list, level, d):
-            # type: (Any, Any, Any) -> Any
-            if not list_ok:
-                assert isinstance(d, dict)
-            if level >= len(key_list):
-                if level > len(key_list):
-                    raise IndexError
-                return d[key_list[level - 1]]
-            return get_one_level(key_list, level + 1, d[key_list[level - 1]])
-
-        try:
-            return get_one_level(key, 1, self)
-        except KeyError:
-            return default
-        except (TypeError, IndexError):
-            if not list_ok:
-                raise
-            return default
+        pass
 
     def __getitem__(self, key):
         # type: (Any) -> Any
@@ -770,11 +637,6 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
         ordereddict.__setitem__(self, key, value)
         self._ok.add(key)
 
-    def _unmerged_contains(self, key):
-        # type: (Any) -> Any
-        if key in self._ok:
-            return True
-        return None
 
     def __contains__(self, key):
         # type: (Any) -> bool
@@ -841,13 +703,7 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
             # type: () -> Any
             return list(self._keys())
 
-        def iterkeys(self):
-            # type: () -> Any
-            return self._keys()
 
-        def viewkeys(self):
-            # type: () -> Any
-            return CommentedMapKeysView(self)
 
     else:
 
@@ -866,13 +722,7 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
             # type: () -> Any
             return list(self._values())
 
-        def itervalues(self):
-            # type: () -> Any
-            return self._values()
 
-        def viewvalues(self):
-            # type: () -> Any
-            return CommentedMapValuesView(self)
 
     else:
 
@@ -891,13 +741,7 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
             # type: () -> Any
             return list(self._items())
 
-        def iteritems(self):
-            # type: () -> Any
-            return self._items()
 
-        def viewitems(self):
-            # type: () -> Any
-            return CommentedMapItemsView(self)
 
     else:
 
@@ -905,12 +749,6 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
             # type: () -> Any
             return CommentedMapItemsView(self)
 
-    @property
-    def merge(self):
-        # type: () -> Any
-        if not hasattr(self, merge_attrib):
-            setattr(self, merge_attrib, [])
-        return getattr(self, merge_attrib)
 
     def copy(self):
         # type: () -> Any
@@ -935,15 +773,6 @@ class CommentedMap(ordereddict, CommentedBase):  # type: ignore
                 ordereddict.__setitem__(self, k, v)
         self.merge.extend(value)
 
-    def update_key_value(self, key):
-        # type: (Any) -> None
-        if key in self._ok:
-            return
-        for v in self.merge:
-            if key in v[1]:
-                ordereddict.__setitem__(self, key, v[1][key])
-                return
-        ordereddict.__delitem__(self, key)
 
     def __deepcopy__(self, memo):
         # type: (Any) -> Any
@@ -1004,10 +833,6 @@ class CommentedKeyMap(CommentedBase, Mapping):  # type: ignore
             return self._od.__repr__()
         return 'ordereddict(' + repr(list(self._od.items())) + ')'
 
-    @classmethod
-    def fromkeys(keys, v=None):
-        # type: (Any, Any) -> Any
-        return CommentedKeyMap(dict.fromkeys(keys, v))
 
     def _yaml_add_comment(self, comment, key=NoComment):
         # type: (Any, Optional[Any]) -> None
@@ -1045,14 +870,6 @@ class CommentedKeyMap(CommentedBase, Mapping):  # type: ignore
             column = self._yaml_get_columnX(sel_idx)
         return column
 
-    def _yaml_get_pre_comment(self):
-        # type: () -> Any
-        pre_comments = []  # type: List[Any]
-        if self.ca.comment is None:
-            self.ca.comment = [None, pre_comments]
-        else:
-            self.ca.comment[1] = pre_comments
-        return pre_comments
 
 
 class CommentedOrderedMap(CommentedMap):
@@ -1093,7 +910,7 @@ class CommentedSet(MutableSet, CommentedBase):  # type: ignore  # NOQA
     def discard(self, value):
         # type: (Any) -> None
         """Remove an element.  Do not raise an exception if absent."""
-        del self.odict[value]
+        pass
 
     def __contains__(self, x):
         # type: (Any) -> Any
@@ -1133,17 +950,4 @@ def dump_comments(d, name="", sep='.', out=sys.stdout):
     recursively dump comments, all but the toplevel preceded by the path
     in dotted form x.0.a
     """
-    if isinstance(d, dict) and hasattr(d, 'ca'):
-        if name:
-            sys.stdout.write('{}\n'.format(name))
-        out.write('{}\n'.format(d.ca))  # type: ignore
-        for k in d:
-            dump_comments(d[k], name=(name + sep + k) if name else k, sep=sep, out=out)
-    elif isinstance(d, list) and hasattr(d, 'ca'):
-        if name:
-            sys.stdout.write('{}\n'.format(name))
-        out.write('{}\n'.format(d.ca))  # type: ignore
-        for idx, k in enumerate(d):
-            dump_comments(
-                k, name=(name + sep + str(idx)) if name else str(idx), sep=sep, out=out
-            )
+    pass

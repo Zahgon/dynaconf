@@ -86,10 +86,6 @@ class Position:
         # type: () -> Position
         return cls(chars=0, line=1)
 
-    def set(self, other):
-        # type: (Position) -> None
-        self.chars = other.chars
-        self.line = other.line
 
     def advance(self, string):
         # type: (Text) -> None
@@ -146,9 +142,6 @@ class Reader:
 
 def decode_escapes(regex, string):
     # type: (Pattern[Text], Text) -> Text
-    def decode_match(match):
-        # type: (Match[Text]) -> Text
-        return codecs.decode(match.group(0), 'unicode-escape')  # type: ignore
 
     return regex.sub(decode_match, string)
 

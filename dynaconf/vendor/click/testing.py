@@ -80,23 +80,17 @@ class Result:
     @property
     def output(self):
         """The (standard) output as unicode string."""
-        return self.stdout
+        pass
 
     @property
     def stdout(self):
         """The standard output as unicode string."""
-        return self.stdout_bytes.decode(self.runner.charset, "replace").replace(
-            "\r\n", "\n"
-        )
+        pass
 
     @property
     def stderr(self):
         """The standard error as unicode string."""
-        if self.stderr_bytes is None:
-            raise ValueError("stderr not separately captured")
-        return self.stderr_bytes.decode(self.runner.charset, "replace").replace(
-            "\r\n", "\n"
-        )
+        pass
 
     def __repr__(self):
         exc_str = repr(self.exception) if self.exception else "okay"
@@ -187,24 +181,8 @@ class CliRunner:
 
         sys.stdin = input
 
-        def visible_input(prompt=None):
-            sys.stdout.write(prompt or "")
-            val = input.readline().rstrip("\r\n")
-            sys.stdout.write(f"{val}\n")
-            sys.stdout.flush()
-            return val
 
-        def hidden_input(prompt=None):
-            sys.stdout.write(f"{prompt or ''}\n")
-            sys.stdout.flush()
-            return input.readline().rstrip("\r\n")
 
-        def _getchar(echo):
-            char = sys.stdin.read(1)
-            if echo:
-                sys.stdout.write(char)
-                sys.stdout.flush()
-            return char
 
         default_color = color
 
@@ -349,14 +327,4 @@ class CliRunner:
         """A context manager that creates a temporary folder and changes
         the current working directory to it for isolated filesystem tests.
         """
-        cwd = os.getcwd()
-        t = tempfile.mkdtemp()
-        os.chdir(t)
-        try:
-            yield t
-        finally:
-            os.chdir(cwd)
-            try:
-                shutil.rmtree(t)
-            except OSError:  # noqa: B014
-                pass
+        pass

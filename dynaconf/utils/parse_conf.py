@@ -294,16 +294,6 @@ class BaseFormatter:
         return str(self.token)
 
 
-def _jinja_formatter(value: str, **context) -> str:
-    if jinja_env is None:  # pragma: no cover
-        raise ImportError(
-            "jinja2 must be installed to enable '@jinja' settings in dynaconf"
-        )
-    try:
-        return jinja_env.from_string(value).render(**context)
-    except jinja2.exceptions.SecurityError:
-        warnings.warn(f"Unsafe access attempt to: {value}")
-        return ""
 
 
 def _get_formatter(value, **context):
@@ -326,47 +316,7 @@ def _get_formatter(value, **context):
     cast group will match anything provided after @
     the default group will match single-word or quoted multi-word values
     """
-    tokens = value.strip().split()
-    if not tokens:
-        raise DynaconfFormatError(f"Error parsing {value}: no key specified")
-
-    key = tokens[0]
-    cast = None
-    default = None
-    remainder = " ".join(tokens[1:])
-
-    while remainder:
-        remainder = remainder.strip()
-        if not remainder:
-            break
-
-        if remainder[0] in ('"', "'"):
-            # Quoted value (default)
-            parsed, remainder = _parse_quoted_string(remainder)
-            default = parsed
-        elif remainder.startswith("@"):
-            # Cast token
-            parts = remainder.split(maxsplit=1)
-            cast = parts[0]
-            remainder = parts[1] if len(parts) > 1 else ""
-        else:
-            # Unquoted default (single word)
-            parts = remainder.split(maxsplit=1)
-            default = parts[0]
-            remainder = parts[1] if len(parts) > 1 else ""
-
-    params = {"key": key}
-    if default is not None:
-        params["default"] = default
-    if cast:
-        params["cast"] = cast
-
-    if default is None and key not in context["this"]:
-        raise DynaconfParseError(
-            f"Key {key} not found in settings and no default value provided."
-        )
-
-    return context["this"].get(**params)
+    pass
 
 
 def _read_file_formatter(value, **context):
@@ -395,70 +345,13 @@ def _read_file_formatter(value, **context):
     @read_file @format /path/to/{this.FILENAME}
     @read_file @get FILENAME
     """
-    if isinstance(value, Lazy):
-        value = value(context["this"], context["env"])
-
-    value = value.strip()
-    if not value:
-        raise DynaconfFormatError("Error parsing: no path specified")
-
-    # Parse path (may be quoted)
-    path, remainder = _parse_quoted_string(value)
-    default = remainder.strip() if remainder else None
-
-    # Validate path is not empty after parsing
-    if not path:
-        raise DynaconfFormatError("Error parsing: empty path")
-
-    # Check if path exists and is a file
-    if os.path.exists(path):
-        if not os.path.isfile(path):
-            raise DynaconfFormatError(f"{path} is not a file")
-
-        try:
-            with open(path, encoding="utf-8") as file:
-                return file.read()
-        except PermissionError:
-            raise DynaconfFormatError(f"Permission denied reading {path}")
-        except UnicodeDecodeError:
-            raise DynaconfFormatError(
-                f"{path} is not a UTF-8 text file (binary files not supported)"
-            )
-        except OSError as e:
-            # Covers other I/O errors (file locked, disk full, etc.)
-            raise DynaconfFormatError(f"Error reading {path}: {e}")
-    elif default is not None:
-        return default
-    else:
-        raise DynaconfFileNotFoundError(
-            f"File {path} does not exist and no default value provided."
-        )
+    pass
 
 
 class SafeFormatter(string.Formatter):
-    def get_field(self, field_name, args, context):
-        self._validate_key_exists(field_name, context)
-        return super().get_field(field_name, args, context)
-
-    def _validate_key_exists(self, field_name: str, context):
-        if not field_name.lower().startswith("this"):
-            return
-        from dynaconf.base import _PUBLIC_PROPERTIES
-
-        field_name = field_name.replace("[", ".")
-        field_name = field_name.replace("]", "")
-        context_name, _, key = field_name.partition(".")
-        # these are accessible by the user, but are not considered setting keys
-        # e.g, settings.current_env
-        if key in _PUBLIC_PROPERTIES:
-            return
-        # allow only existing setting keys
-        if key not in context[context_name]:
-            raise AttributeError(key)
 
 
-def _format_formatter(input: str, **context) -> str:
-    return SafeFormatter().format(input, **context)
+
 
 
 class Formatters:
@@ -491,7 +384,7 @@ class Lazy:
     @property
     def context(self):
         """Builds a context for formatting."""
-        return {"env": os.environ, "this": self.settings}
+        pass
 
     def __call__(self, settings, validator_object=None):
         """LazyValue triggers format lazily."""
@@ -532,32 +425,18 @@ def evaluate_lazy_format(f):
     """Marks a method on Settings instance to
     lazily evaluate LazyFormat objects upon access."""
 
-    @wraps(f)
-    def evaluate(settings, *args, **kwargs):
-        value = f(settings, *args, **kwargs)
-        return recursively_evaluate_lazy_format(value, settings)
 
     return evaluate
 
 
 def _safe_int_casting(value):
     """Safely cast to int with better error messages."""
-    try:
-        return int(value)
-    except (ValueError, TypeError) as e:
-        raise DynaconfParseError(
-            f"Cannot convert '{value}' to integer: {e}"
-        ) from e
+    pass
 
 
 def _safe_float_casting(value):
     """Safely cast to float with better error messages."""
-    try:
-        return float(value)
-    except (ValueError, TypeError) as e:
-        raise DynaconfParseError(
-            f"Cannot convert '{value}' to float: {e}"
-        ) from e
+    pass
 
 
 def lazy_casting(value, cast_func):
@@ -582,57 +461,17 @@ def _safe_json_parse(value):
     - {"key": "It's working"} (apostrophes in values)
     - {'message': "Hello, World!"} (mixed quotes)
     """
-    # First try as-is (standard JSON with double quotes)
-    with suppress(json.JSONDecodeError, TypeError):
-        return json.loads(value)
-
-    # Try extracting JSON objects with boolean/None normalization
-    # This handles single-quoted JSON and Python-style booleans
-    with suppress(json.JSONDecodeError, ValueError, TypeError):
-        json_objects = list(
-            extract_json_objects(
-                multi_replace(
-                    value,
-                    {
-                        ": True": ": true",
-                        ":True": ": true",
-                        ": False": ": false",
-                        ":False": ": false",
-                        ": None": ": null",
-                        ":None": ": null",
-                    },
-                )
-            )
-        )
-        if json_objects:
-            return json_objects[0]
-
-    # Last resort: try ast.literal_eval for Python dict/list syntax
-    import ast
-
-    with suppress(ValueError, SyntaxError):
-        return ast.literal_eval(value)
-
-    # If all methods fail, raise clear error
-    raise DynaconfParseError(f"Cannot parse as JSON: {value}")
+    pass
 
 
 def json_casting(value):
     """Helper function to handle JSON casting."""
-    return (
-        value.set_casting(_safe_json_parse)
-        if isinstance(value, Lazy)
-        else _safe_json_parse(value)
-    )
+    pass
 
 
 def bool_casting(value):
     """Helper function to handle boolean casting."""
-    return (
-        value.set_casting(lambda x: str(x).strip().lower() in true_values)
-        if isinstance(value, Lazy)
-        else str(value).strip().lower() in true_values
-    )
+    pass
 
 
 def string_casting(value, str_func):

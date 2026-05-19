@@ -40,21 +40,7 @@ class ConfigBox(Box):
         :param default: value to return if item does not exist
         :return: approximated bool of value
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-
-        if isinstance(item, (bool, int)):
-            return bool(item)
-
-        if (isinstance(item, str)
-                and item.lower() in ('n', 'no', 'false', 'f', '0')):
-            return False
-
-        return True if item else False
+        pass
 
     def int(self, item, default=None):
         """
@@ -64,13 +50,7 @@ class ConfigBox(Box):
         :param default: value to return if item does not exist
         :return: int of value
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-        return int(item)
+        pass
 
     def float(self, item, default=None):
         """
@@ -80,13 +60,7 @@ class ConfigBox(Box):
         :param default: value to return if item does not exist
         :return: float of value
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-        return float(item)
+        pass
 
     def list(self, item, default=None, spliter=",", strip=True, mod=None):
         """
@@ -99,29 +73,12 @@ class ConfigBox(Box):
         :param strip: clean the list with the `strip`
         :return: list of items
         """
-        try:
-            item = self.__getattr__(item)
-        except AttributeError as err:
-            if default is not None:
-                return default
-            raise err
-        if strip:
-            item = item.lstrip('[').rstrip(']')
-        out = [x.strip() if strip else x for x in item.split(spliter)]
-        if mod:
-            return list(map(mod, out))
-        return out
+        pass
 
     # loose configparser compatibility
 
-    def getboolean(self, item, default=None):
-        return self.bool(item, default)
 
-    def getint(self, item, default=None):
-        return self.int(item, default)
 
-    def getfloat(self, item, default=None):
-        return self.float(item, default)
 
     def __repr__(self):
         return '<ConfigBox: {0}>'.format(str(self.to_dict()))

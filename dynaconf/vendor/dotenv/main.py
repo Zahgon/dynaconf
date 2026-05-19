@@ -80,12 +80,7 @@ class DotEnv():
     def dict(self):
         # type: () -> Dict[Text, Optional[Text]]
         """Return dotenv as dict"""
-        if self._dict:
-            return self._dict
-
-        values = OrderedDict(self.parse())
-        self._dict = resolve_nested_variables(values) if self.interpolate else values
-        return self._dict
+        pass
 
     def parse(self):
         # type: () -> Iterator[Tuple[Text, Optional[Text]]]
@@ -210,34 +205,6 @@ def unset_key(dotenv_path, key_to_unset, quote_mode="always"):
     return removed, key_to_unset
 
 
-def resolve_nested_variables(values):
-    # type: (Dict[Text, Optional[Text]]) -> Dict[Text, Optional[Text]]
-    def _replacement(name, default):
-        # type: (Text, Optional[Text]) -> Text
-        """
-        get appropriate value for a variable name.
-        first search in environ, if not found,
-        then look into the dotenv variables
-        """
-        default = default if default is not None else ""
-        ret = os.getenv(name, new_values.get(name, default))
-        return ret  # type: ignore
-
-    def _re_sub_callback(match):
-        # type: (Match[Text]) -> Text
-        """
-        From a match object gets the variable name and returns
-        the correct replacement
-        """
-        matches = match.groupdict()
-        return _replacement(name=matches["name"], default=matches["default"])  # type: ignore
-
-    new_values = {}
-
-    for k, v in values.items():
-        new_values[k] = __posix_variable.sub(_re_sub_callback, v) if v is not None else None
-
-    return new_values
 
 
 def _walk_to_root(path):

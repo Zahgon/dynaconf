@@ -12,13 +12,7 @@ class SBox(Box):
     _protected_keys = dir({}) + ['to_dict', 'to_json', 'to_yaml', 'json', 'yaml', 'from_yaml', 'from_json',
                                  'dict', 'toml', 'from_toml', 'to_toml']
 
-    @property
-    def dict(self):
-        return self.to_dict()
 
-    @property
-    def json(self):
-        return self.to_json()
 
     @property
     def yaml(self):

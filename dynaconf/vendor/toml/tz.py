@@ -11,11 +11,5 @@ class TomlTz(tzinfo):
         self._hours = int(self._raw_offset[1:3])
         self._minutes = int(self._raw_offset[4:6])
 
-    def tzname(self, dt):
-        return "UTC" + self._raw_offset
 
-    def utcoffset(self, dt):
-        return self._sign * timedelta(hours=self._hours, minutes=self._minutes)
 
-    def dst(self, dt):
-        return timedelta(0)

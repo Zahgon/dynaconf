@@ -36,27 +36,9 @@ class Token(object):
             pass
         return '{}({})'.format(self.__class__.__name__, arguments)
 
-    def add_post_comment(self, comment):
-        # type: (Any) -> None
-        if not hasattr(self, '_comment'):
-            self._comment = [None, None]
-        self._comment[0] = comment
 
-    def add_pre_comments(self, comments):
-        # type: (Any) -> None
-        if not hasattr(self, '_comment'):
-            self._comment = [None, None]
-        assert self._comment[1] is None
-        self._comment[1] = comments
 
-    def get_comment(self):
-        # type: () -> Any
-        return getattr(self, '_comment', None)
 
-    @property
-    def comment(self):
-        # type: () -> Any
-        return getattr(self, '_comment', None)
 
     def move_comment(self, target, empty=False):
         # type: (Any, bool) -> Any
@@ -65,28 +47,7 @@ class Token(object):
         ScalarToken that follows it
         empty is a special for empty values -> comment after key
         """
-        c = self.comment
-        if c is None:
-            return
-        # don't push beyond last element
-        if isinstance(target, (StreamEndToken, DocumentStartToken)):
-            return
-        delattr(self, '_comment')
-        tc = target.comment
-        if not tc:  # target comment, just insert
-            # special for empty value in key: value issue 25
-            if empty:
-                c = [c[0], c[1], None, None, c[0]]
-            target._comment = c
-            # nprint('mco2:', self, target, target.comment, empty)
-            return self
-        if c[0] and tc[0] or c[1] and tc[1]:
-            raise NotImplementedError('overlap in comment %r %r' % (c, tc))
-        if c[0]:
-            tc[0] = c[0]
-        if c[1]:
-            tc[1] = c[1]
-        return self
+        pass
 
     def split_comment(self):
         # type: () -> Any
@@ -96,13 +57,7 @@ class Token(object):
            # this goes to first element
            - first element
         """
-        comment = self.comment
-        if comment is None or comment[0] is None:
-            return None  # nothing to do
-        ret_val = [comment[0], None]
-        if comment[1] is None:
-            delattr(self, '_comment')
-        return ret_val
+        pass
 
 
 # class BOMToken(Token):

@@ -190,30 +190,7 @@ class DataDict(dict):
 
     def merge_update(self, __m=None, **kwargs):  # pragma: nocover
         """Merge update with another dict"""
-        box_deprecation_warning("merge_update", "DataDict")
-
-        def convert_and_set(k, v):
-            if isinstance(v, dict):
-                v = self.__class__(v, core=self.__meta__.core)
-                if k in self and isinstance(self[k], dict):
-                    if isinstance(self[k], DataDict):
-                        self[k].merge_update(v)
-                    else:
-                        self[k].update(v)
-                    return
-            if isinstance(v, list):
-                v = DataList(v, core=self.__meta__.core)
-            self.__setitem__(k, v)
-
-        if __m:
-            if hasattr(__m, "keys"):
-                for key in __m:
-                    convert_and_set(key, __m[key])
-            else:
-                for key, value in __m:
-                    convert_and_set(key, value)
-        for key in kwargs:
-            convert_and_set(key, kwargs[key])
+        pass
 
     def to_json(
         self, filename=None, encoding="utf-8", errors="strict", **json_kwargs
@@ -227,16 +204,7 @@ class DataDict(dict):
         :param json_kwargs: additional arguments to pass to json.dump(s)
         :return: string of JSON (if no filename provided)
         """
-        box_deprecation_warning(
-            "to_json", "DataDict", "Use json.dumps(dict(data_dict))"
-        )
-        return converters._to_json(
-            self.to_dict(),
-            filename=filename,
-            encoding=encoding,
-            errors=errors,
-            **json_kwargs,
-        )
+        pass
 
     def to_yaml(
         self,
@@ -487,28 +455,7 @@ class DataList(list):
         :param json_kwargs: additional arguments to pass to json.dump(s)
         :return: string of JSON or return of `json.dump`
         """
-        box_deprecation_warning("to_json", "DataList")
-        if filename and multiline:
-            lines = [
-                converters._to_json(
-                    item,
-                    filename=False,
-                    encoding=encoding,
-                    errors=errors,
-                    **json_kwargs,
-                )
-                for item in self
-            ]
-            with open(filename, "w", encoding=encoding, errors=errors) as f:
-                f.write("\n".join(lines))
-        else:
-            return converters._to_json(
-                self.to_list(),
-                filename=filename,
-                encoding=encoding,
-                errors=errors,
-                **json_kwargs,
-            )
+        pass
 
     def to_yaml(
         self,
@@ -569,10 +516,7 @@ class DataList(list):
         :param encoding: File encoding
         :param errors: How to handle encoding errors
         """
-        box_deprecation_warning("to_csv", "DataList")
-        converters._to_csv(
-            self, filename=filename, encoding=encoding, errors=errors
-        )
+        pass
 
     @classmethod
     def from_json(
@@ -708,12 +652,7 @@ class DataList(list):
         :param errors: How to handle encoding errors
         :return: DataList object from CSV data
         """
-        box_deprecation_warning("from_csv", "DataList")
-        return cls(
-            converters._from_csv(
-                filename=filename, encoding=encoding, errors=errors
-            )
-        )
+        pass
 
 
 ################

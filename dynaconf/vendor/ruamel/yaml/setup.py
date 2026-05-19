@@ -74,12 +74,6 @@ if os.environ.get('DVDEBUG', "") == "":
 
 else:
 
-    def debug(*args, **kw):
-        with open(os.environ['DVDEBUG'], 'a') as fp:
-            kw1 = kw.copy()
-            kw1['file'] = fp
-            print('{:%Y-%d-%mT%H:%M:%S}'.format(datetime.datetime.now()), file=fp, end=' ')
-            print(*args, **kw1)
 
 
 def literal_eval(node_or_string):
@@ -261,33 +255,9 @@ version_str = _check_convert_version(version_info)
 
 
 class MyInstallLib(install_lib.install_lib):
-    def install(self):
-        fpp = pkg_data['full_package_name'].split('.')  # full package path
-        full_exclude_files = [os.path.join(*(fpp + [x])) for x in exclude_files]
-        alt_files = []
-        outfiles = install_lib.install_lib.install(self)
-        for x in outfiles:
-            for full_exclude_file in full_exclude_files:
-                if full_exclude_file in x:
-                    os.remove(x)
-                    break
-            else:
-                alt_files.append(x)
-        return alt_files
 
 
 class MySdist(_sdist):
-    def initialize_options(self):
-        _sdist.initialize_options(self)
-        # see pep 527, new uploads should be tar.gz or .zip
-        # fmt = getattr(self, 'tarfmt',  None)
-        # because of unicode_literals
-        # self.formats = fmt if fmt else [b'bztar'] if sys.version_info < (3, ) else ['bztar']
-        dist_base = os.environ.get('PYDISTBASE')
-        fpn = getattr(getattr(self, 'nsp', self), 'full_package_name', None)
-        if fpn and dist_base:
-            print('setting  distdir {}/{}'.format(dist_base, fpn))
-            self.dist_dir = os.path.join(dist_base, fpn)
 
 
 # try except so this doesn't bomb when you don't have wheel installed, implies
@@ -296,13 +266,6 @@ try:
     from wheel.bdist_wheel import bdist_wheel as _bdist_wheel  # NOQA
 
     class MyBdistWheel(_bdist_wheel):
-        def initialize_options(self):
-            _bdist_wheel.initialize_options(self)
-            dist_base = os.environ.get('PYDISTBASE')
-            fpn = getattr(getattr(self, 'nsp', self), 'full_package_name', None)
-            if fpn and dist_base:
-                print('setting  distdir {}/{}'.format(dist_base, fpn))
-                self.dist_dir = os.path.join(dist_base, fpn)
 
     _bdist_wheel_available = True
 
@@ -387,9 +350,6 @@ class NameSpacePackager(object):
             pass
         return self._split
 
-    @property
-    def namespace_packages(self):
-        return self.split[: self.depth]
 
     def namespace_directories(self, depth=None):
         """return list of directories where the namespace should be created /
@@ -403,17 +363,6 @@ class NameSpacePackager(object):
             res.append('.' + d)
         return res
 
-    @property
-    def package_dir(self):
-        d = {
-            # don't specify empty dir, clashes with package_data spec
-            self.full_package_name: '.'
-        }
-        if 'extra_packages' in self._pkg_data:
-            return d
-        if len(self.split) > 1:  # only if package namespace
-            d[self.split[0]] = self.namespace_directories(1)[0]
-        return d
 
     def create_dirs(self):
         """create the directories necessary for namespace packaging"""
@@ -537,52 +486,16 @@ class NameSpacePackager(object):
             ]
         }
 
-    @property
-    def url(self):
-        url = self._pkg_data.get('url')
-        if url:
-            return url
-        sp = self.full_package_name
-        for ch in '_.':
-            sp = sp.replace(ch, '-')
-        return 'https://sourceforge.net/p/{0}/code/ci/default/tree'.format(sp)
 
-    @property
-    def author(self):
-        return self._pkg_data['author']  # no get needs to be there
 
-    @property
-    def author_email(self):
-        return self._pkg_data['author_email']  # no get needs to be there
 
     @property
     def license(self):
         """return the license field from _package_data, None means MIT"""
-        lic = self._pkg_data.get('license')
-        if lic is None:
-            # lic_fn = os.path.join(os.path.dirname(__file__), 'LICENSE')
-            # assert os.path.exists(lic_fn)
-            return 'MIT license'
-        return lic
+        pass
 
-    def has_mit_lic(self):
-        return 'MIT' in self.license
 
-    @property
-    def description(self):
-        return self._pkg_data['description']  # no get needs to be there
 
-    @property
-    def status(self):
-        # αβ
-        status = self._pkg_data.get('status', 'β').lower()
-        if status in ['α', 'alpha']:
-            return (3, 'Alpha')
-        elif status in ['β', 'beta']:
-            return (4, 'Beta')
-        elif 'stable' in status.lower():
-            return (5, 'Production/Stable')
-        raise NotImplementedError
 
     @property
     def classifiers(self):
@@ -590,40 +503,19 @@ class NameSpacePackager(object):
         and only adding defaults when no explicit entries were provided.
         Add explicit Python versions in sync with tox.env generation based on python_requires?
         """
-        attr = '_' + sys._getframe().f_code.co_name
-        if not hasattr(self, attr):
-            setattr(self, attr, self._setup_classifiers())
-        return getattr(self, attr)
+        pass
 
-    def _setup_classifiers(self):
-        return sorted(
-            set(
-                [
-                    'Development Status :: {0} - {1}'.format(*self.status),
-                    'Intended Audience :: Developers',
-                    'License :: '
-                    + ('OSI Approved :: MIT' if self.has_mit_lic() else 'Other/Proprietary')
-                    + ' License',
-                    'Operating System :: OS Independent',
-                    'Programming Language :: Python',
-                ]
-                + [self.pn(x) for x in self._pkg_data.get('classifiers', [])]
-            )
-        )
 
-    @property
-    def keywords(self):
-        return self.pn(self._pkg_data.get('keywords', []))
 
     @property
     def install_requires(self):
         """list of packages required for installation"""
-        return self._analyse_packages[0]
+        pass
 
     @property
     def install_pre(self):
         """list of packages required for installation"""
-        return self._analyse_packages[1]
+        pass
 
     @property
     def _analyse_packages(self):
@@ -634,41 +526,7 @@ class NameSpacePackager(object):
 
         ToDo: update with: pep508 conditional dependencies
         """
-        if self._pkg[0] is None:
-            self._pkg[0] = []
-            self._pkg[1] = []
-
-        ir = self._pkg_data.get('install_requires')
-        if ir is None:
-            return self._pkg  # these will be both empty at this point
-        if isinstance(ir, list):
-            self._pkg[0] = ir
-            return self._pkg
-        # 'any' for all builds, 'py27' etc for specifics versions
-        packages = ir.get('any', [])
-        if isinstance(packages, string_type):
-            packages = packages.split()  # assume white space separated string
-        if self.nested:
-            # parent dir is also a package, make sure it is installed (need its .pth file)
-            parent_pkg = self.full_package_name.rsplit('.', 1)[0]
-            if parent_pkg not in packages:
-                packages.append(parent_pkg)
-        implementation = platform.python_implementation()
-        if implementation == 'CPython':
-            pyver = 'py{0}{1}'.format(*sys.version_info)
-        elif implementation == 'PyPy':
-            pyver = 'pypy' if sys.version_info < (3,) else 'pypy3'
-        elif implementation == 'Jython':
-            pyver = 'jython'
-        packages.extend(ir.get(pyver, []))
-        for p in packages:
-            # package name starting with * means use local source tree,  non-published
-            # to PyPi or maybe not latest version on PyPI -> pre-install
-            if p[0] == '*':
-                p = p[1:]
-                self._pkg[1].append(p)
-            self._pkg[0].append(p)
-        return self._pkg
+        pass
 
     @property
     def extras_require(self):
@@ -680,8 +538,7 @@ class NameSpacePackager(object):
         https://wheel.readthedocs.io/en/latest/index.html#defining-conditional-dependencies
         https://hynek.me/articles/conditional-python-dependencies/
         """
-        ep = self._pkg_data.get('extras_require')
-        return ep
+        pass
 
     # @property
     # def data_files(self):
@@ -692,44 +549,8 @@ class NameSpacePackager(object):
     #         return None
     #     return [('.', df)]
 
-    @property
-    def package_data(self):
-        df = self._pkg_data.get('data_files', [])
-        if self.has_mit_lic():
-            # include the file
-            df.append('LICENSE')
-            # but don't install it
-            exclude_files.append('LICENSE')
-        if self._pkg_data.get('binary_only', False):
-            exclude_files.append('__init__.py')
-        debug('testing<<<<<')
-        if 'Typing :: Typed' in self.classifiers:
-            debug('appending')
-            df.append('py.typed')
-        pd = self._pkg_data.get('package_data', {})
-        if df:
-            pd[self.full_package_name] = df
-        if sys.version_info < (3,):
-            # python2 doesn't seem to like unicode package names as keys
-            # maybe only when the packages themselves are non-unicode
-            for k in pd:
-                if isinstance(k, unicode):
-                    pd[str(k)] = pd.pop(k)
-            # for k in pd:
-            #     pd[k] = [e.encode('utf-8') for e in pd[k]]  # de-unicode
-        return pd
 
-    @property
-    def packages(self):
-        s = self.split
-        # fixed this in package_data, the keys there must be non-unicode for py27
-        # if sys.version_info < (3, 0):
-        #     s = [x.encode('utf-8') for x in self.split]
-        return s + self._pkg_data.get('extra_packages', [])
 
-    @property
-    def python_requires(self):
-        return self._pkg_data.get('python_requires', None)
 
     @property
     def ext_modules(self):
@@ -743,107 +564,8 @@ class NameSpacePackager(object):
 
         test existence of compiler by using export CC=nonexistent; export CXX=nonexistent
         """
+        pass
 
-        if hasattr(self, '_ext_modules'):
-            return self._ext_modules
-        if '--version' in sys.argv:
-            return None
-        if platform.python_implementation() == 'Jython':
-            return None
-        try:
-            plat = sys.argv.index('--plat-name')
-            if 'win' in sys.argv[plat + 1]:
-                return None
-        except ValueError:
-            pass
-        self._ext_modules = []
-        no_test_compile = False
-        if '--restructuredtext' in sys.argv:
-            no_test_compile = True
-        elif 'sdist' in sys.argv:
-            no_test_compile = True
-        if no_test_compile:
-            for target in self._pkg_data.get('ext_modules', []):
-                ext = Extension(
-                    self.pn(target['name']),
-                    sources=[self.pn(x) for x in target['src']],
-                    libraries=[self.pn(x) for x in target.get('lib')],
-                )
-                self._ext_modules.append(ext)
-            return self._ext_modules
-
-        print('sys.argv', sys.argv)
-        import tempfile
-        import shutil
-        from textwrap import dedent
-
-        import distutils.sysconfig
-        import distutils.ccompiler
-        from distutils.errors import CompileError, LinkError
-
-        for target in self._pkg_data.get('ext_modules', []):  # list of dicts
-            ext = Extension(
-                self.pn(target['name']),
-                sources=[self.pn(x) for x in target['src']],
-                libraries=[self.pn(x) for x in target.get('lib')],
-            )
-            # debug('test1 in target', 'test' in target, target)
-            if 'test' not in target:  # no test, just hope it works
-                self._ext_modules.append(ext)
-                continue
-            if sys.version_info[:2] == (3, 4) and platform.system() == 'Windows':
-                # this is giving problems on appveyor, so skip
-                if 'FORCE_C_BUILD_TEST' not in os.environ:
-                    self._ext_modules.append(ext)
-                    continue
-            # write a temporary .c file to compile
-            c_code = dedent(target['test'])
-            try:
-                tmp_dir = tempfile.mkdtemp(prefix='tmp_ruamel_')
-                bin_file_name = 'test' + self.pn(target['name'])
-                print('test compiling', bin_file_name)
-                file_name = os.path.join(tmp_dir, bin_file_name + '.c')
-                with open(file_name, 'w') as fp:  # write source
-                    fp.write(c_code)
-                # and try to compile it
-                compiler = distutils.ccompiler.new_compiler()
-                assert isinstance(compiler, distutils.ccompiler.CCompiler)
-                # do any platform specific initialisations
-                distutils.sysconfig.customize_compiler(compiler)
-                # make sure you can reach header files because compile does change dir
-                compiler.add_include_dir(os.getcwd())
-                if sys.version_info < (3,):
-                    tmp_dir = tmp_dir.encode('utf-8')
-                # used to be a different directory, not necessary
-                compile_out_dir = tmp_dir
-                try:
-                    compiler.link_executable(
-                        compiler.compile([file_name], output_dir=compile_out_dir),
-                        bin_file_name,
-                        output_dir=tmp_dir,
-                        libraries=ext.libraries,
-                    )
-                except CompileError:
-                    debug('compile error:', file_name)
-                    print('compile error:', file_name)
-                    continue
-                except LinkError:
-                    debug('link error', file_name)
-                    print('link error', file_name)
-                    continue
-                self._ext_modules.append(ext)
-            except Exception as e:  # NOQA
-                debug('Exception:', e)
-                print('Exception:', e)
-                if sys.version_info[:2] == (3, 4) and platform.system() == 'Windows':
-                    traceback.print_exc()
-            finally:
-                shutil.rmtree(tmp_dir)
-        return self._ext_modules
-
-    @property
-    def test_suite(self):
-        return self._pkg_data.get('test_suite')
 
     def wheel(self, kw, setup):
         """temporary add setup.cfg if creating a wheel to include LICENSE file

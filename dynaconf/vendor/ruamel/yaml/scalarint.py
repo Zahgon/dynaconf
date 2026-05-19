@@ -69,12 +69,6 @@ class ScalarInt(no_limit_int):
         )  # NOQA
         return x
 
-    @property
-    def anchor(self):
-        # type: () -> Any
-        if not hasattr(self, Anchor.attrib):
-            setattr(self, Anchor.attrib, Anchor())
-        return getattr(self, Anchor.attrib)
 
     def yaml_anchor(self, any=False):
         # type: (bool) -> Any

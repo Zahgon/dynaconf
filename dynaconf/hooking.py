@@ -127,21 +127,10 @@ def hookable(function=None, name=None):
 
     if function:
         # decorator applied without parameters e.g: @hookable
-        @wraps(function)
-        def wrapper(*args, **kwargs):
-            return dispatch(function, *args, **kwargs)
 
         wrapper.original_function = function
         return wrapper
 
-    def decorator(function):
-        # decorator applied with parameters e.g: @hookable(before=False)
-        @wraps(function)
-        def wrapper(*args, **kwargs):
-            return dispatch(function, *args, **kwargs)
-
-        wrapper.original_function = function
-        return wrapper
 
     return decorator
 
@@ -308,15 +297,6 @@ class TempSettingsHolder:
     def __init__(self, settings):
         self._original_settings = settings
 
-    @property
-    def _settings(self):
-        if self._temp_settings is None:
-            self._temp_settings = Settings(
-                dynaconf_skip_loaders=True,
-                dynaconf_skip_validators=True,
-                _store=self._original_settings.store.copy(bypass_eval=True),
-            )
-        return self._temp_settings
 
     def __getattr__(self, attr):
         return getattr(self._settings, attr)

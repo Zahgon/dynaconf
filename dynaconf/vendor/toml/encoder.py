@@ -114,16 +114,8 @@ def _dump_str(v):
     return unicode('"' + v[0] + '"')
 
 
-def _dump_float(v):
-    return "{}".format(v).replace("e+0", "e+").replace("e-0", "e-")
 
 
-def _dump_time(v):
-    utcoffset = v.utcoffset()
-    if utcoffset is None:
-        return v.isoformat()
-    # The TOML norm specifies that it's local time thus we drop the offset
-    return v.isoformat()[:-6]
 
 
 class TomlEncoder(object):
@@ -147,12 +139,6 @@ class TomlEncoder(object):
     def get_empty_table(self):
         return self._dict()
 
-    def dump_list(self, v):
-        retval = "["
-        for u in v:
-            retval += " " + unicode(self.dump_value(u)) + ","
-        retval += "]"
-        return retval
 
     def dump_inline_table(self, section):
         """Preserve inline table in its compact syntax instead of expanding
@@ -249,22 +235,6 @@ class TomlArraySeparatorEncoder(TomlEncoder):
             raise ValueError("Invalid separator for arrays")
         self.separator = separator
 
-    def dump_list(self, v):
-        t = []
-        retval = "["
-        for u in v:
-            t.append(self.dump_value(u))
-        while t != []:
-            s = []
-            for u in t:
-                if isinstance(u, list):
-                    for r in u:
-                        s.append(r)
-                else:
-                    retval += " " + unicode(u) + self.separator
-            t = s
-        retval += "]"
-        return retval
 
 
 class TomlNumpyEncoder(TomlEncoder):
@@ -279,8 +249,6 @@ class TomlNumpyEncoder(TomlEncoder):
         self.dump_funcs[np.int32] = self._dump_int
         self.dump_funcs[np.int64] = self._dump_int
 
-    def _dump_int(self, v):
-        return "{}".format(int(v))
 
 
 class TomlPreserveCommentEncoder(TomlEncoder):
@@ -293,8 +261,6 @@ class TomlPreserveCommentEncoder(TomlEncoder):
 
 class TomlPathlibEncoder(TomlEncoder):
 
-    def _dump_pathlib_path(self, v):
-        return _dump_str(str(v))
 
     def dump_value(self, v):
         if (3, 4) <= sys.version_info:

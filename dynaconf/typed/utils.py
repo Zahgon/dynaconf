@@ -13,13 +13,6 @@ from . import types as ty
 from .compat import UnionType
 
 
-def get_all_enclosed_types(inner_type):
-    # # Handle list[Union...]
-    if is_union(inner_type):
-        all_types = get_args(inner_type)
-    else:
-        all_types = (inner_type,)
-    return all_types
 
 
 def get_type_name(_type):
@@ -77,38 +70,7 @@ def is_type(value) -> bool:
 
 def condition_factory_for_list_items(validators, prefix, _type) -> Callable:
     """takes _type: T, generates a function to validate a value against it"""
-    # IDEA:
-    # Evaluate the possibility to replace this with a new attribute on a
-    # validator that will validate against each internal item of a list
-    # Validator("X", is_type_of=list, items=[Validator(is_type_of=int)])
-
-    def validator_condition(values):
-        if isinstance(_type, type) and issubclass(_type, ty.DictValue):
-            for i, value in enumerate(values):
-                for _validator in validators:
-                    for k, v in _validator.messages.items():
-                        _validator.messages[k] = v.replace(
-                            "{name}", prefix + f"[{i}]." + "{name}"
-                        )
-                    _validator.validate(BaseDynaconfSettings(**value))
-        else:
-            for i, value in enumerate(values):
-                _settings = BaseDynaconfSettings()
-                _settings.set(prefix, value)
-                _validator = BaseValidator(
-                    prefix,
-                    is_type_of=_type,
-                )
-                for k, v in _validator.messages.items():
-                    _validator.messages[k] = v.replace(
-                        "{name}", "{name}" + f"[{i}]"
-                    )
-                _validator.validate(_settings)
-
-        # No validation error
-        return True
-
-    return validator_condition
+    pass
 
 
 def dict_merge(d1: dict, d2: dict) -> dict:

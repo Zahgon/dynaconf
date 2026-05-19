@@ -5,10 +5,6 @@ if IS_TYPE_CHECKING:
     from typing import Any, Optional
 
 
-def load_ipython_extension(ipython):
-    # type: (Any) -> None
-    from .ipython import load_ipython_extension
-    load_ipython_extension(ipython)
 
 
 def get_cli_string(path=None, action=None, key=None, value=None, quote=None):
@@ -18,22 +14,7 @@ def get_cli_string(path=None, action=None, key=None, value=None, quote=None):
     Useful for converting an arguments passed to a fabric task
     to be passed to a `local` or `run` command.
     """
-    command = ['dotenv']
-    if quote:
-        command.append('-q %s' % quote)
-    if path:
-        command.append('-f %s' % path)
-    if action:
-        command.append(action)
-        if key:
-            command.append(key)
-            if value:
-                if ' ' in value:
-                    command.append('"%s"' % value)
-                else:
-                    command.append(value)
-
-    return ' '.join(command).strip()
+    pass
 
 
 __all__ = ['get_cli_string',

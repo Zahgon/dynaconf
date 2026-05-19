@@ -213,13 +213,7 @@ class Validator:
         _repr += ")"
         return _repr
 
-    @property
-    def required(self) -> bool:
-        return bool(self.must_exist)
 
-    @required.setter
-    def required(self, value: bool):
-        self.must_exist = value
 
     @property
     def is_type_of(self):
@@ -660,23 +654,6 @@ class ValidatorList(list):
             if validator and validator not in self:
                 self.append(validator)
 
-    def descriptions(self, flat: bool = False) -> dict[str, str | list[str]]:
-        if flat:
-            descriptions: dict[str, str | list[str]] = {}
-        else:
-            descriptions = defaultdict(list)
-
-        for validator in self:
-            for name in validator.names:
-                if isinstance(name, tuple) and len(name) > 0:
-                    name = name[0]
-                if flat:
-                    descriptions.setdefault(name, validator.description)
-                else:
-                    descriptions[name].append(  # type: ignore
-                        validator.description
-                    )
-        return descriptions
 
     def validate(
         self,

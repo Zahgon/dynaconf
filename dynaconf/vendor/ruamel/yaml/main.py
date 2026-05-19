@@ -176,53 +176,9 @@ class YAML(object):
                 'typ "{}"not recognised (need to install plug-in?)'.format(self.typ)
             )
 
-    @property
-    def reader(self):
-        # type: () -> Any
-        try:
-            return self._reader  # type: ignore
-        except AttributeError:
-            self._reader = self.Reader(None, loader=self)
-            return self._reader
 
-    @property
-    def scanner(self):
-        # type: () -> Any
-        try:
-            return self._scanner  # type: ignore
-        except AttributeError:
-            self._scanner = self.Scanner(loader=self)
-            return self._scanner
 
-    @property
-    def parser(self):
-        # type: () -> Any
-        attr = '_' + sys._getframe().f_code.co_name
-        if not hasattr(self, attr):
-            if self.Parser is not CParser:
-                setattr(self, attr, self.Parser(loader=self))
-            else:
-                if getattr(self, '_stream', None) is None:
-                    # wait for the stream
-                    return None
-                else:
-                    # if not hasattr(self._stream, 'read') and hasattr(self._stream, 'open'):
-                    #     # pathlib.Path() instance
-                    #     setattr(self, attr, CParser(self._stream))
-                    # else:
-                    setattr(self, attr, CParser(self._stream))
-                    # self._parser = self._composer = self
-                    # nprint('scanner', self.loader.scanner)
 
-        return getattr(self, attr)
-
-    @property
-    def composer(self):
-        # type: () -> Any
-        attr = '_' + sys._getframe().f_code.co_name
-        if not hasattr(self, attr):
-            setattr(self, attr, self.Composer(loader=self))
-        return getattr(self, attr)
 
     @property
     def constructor(self):
@@ -234,83 +190,9 @@ class YAML(object):
             setattr(self, attr, cnst)
         return getattr(self, attr)
 
-    @property
-    def resolver(self):
-        # type: () -> Any
-        attr = '_' + sys._getframe().f_code.co_name
-        if not hasattr(self, attr):
-            setattr(self, attr, self.Resolver(version=self.version, loader=self))
-        return getattr(self, attr)
 
-    @property
-    def emitter(self):
-        # type: () -> Any
-        attr = '_' + sys._getframe().f_code.co_name
-        if not hasattr(self, attr):
-            if self.Emitter is not CEmitter:
-                _emitter = self.Emitter(
-                    None,
-                    canonical=self.canonical,
-                    indent=self.old_indent,
-                    width=self.width,
-                    allow_unicode=self.allow_unicode,
-                    line_break=self.line_break,
-                    prefix_colon=self.prefix_colon,
-                    brace_single_entry_mapping_in_flow_sequence=self.brace_single_entry_mapping_in_flow_sequence,  # NOQA
-                    dumper=self,
-                )
-                setattr(self, attr, _emitter)
-                if self.map_indent is not None:
-                    _emitter.best_map_indent = self.map_indent
-                if self.sequence_indent is not None:
-                    _emitter.best_sequence_indent = self.sequence_indent
-                if self.sequence_dash_offset is not None:
-                    _emitter.sequence_dash_offset = self.sequence_dash_offset
-                    # _emitter.block_seq_indent = self.sequence_dash_offset
-                if self.compact_seq_seq is not None:
-                    _emitter.compact_seq_seq = self.compact_seq_seq
-                if self.compact_seq_map is not None:
-                    _emitter.compact_seq_map = self.compact_seq_map
-            else:
-                if getattr(self, '_stream', None) is None:
-                    # wait for the stream
-                    return None
-                return None
-        return getattr(self, attr)
 
-    @property
-    def serializer(self):
-        # type: () -> Any
-        attr = '_' + sys._getframe().f_code.co_name
-        if not hasattr(self, attr):
-            setattr(
-                self,
-                attr,
-                self.Serializer(
-                    encoding=self.encoding,
-                    explicit_start=self.explicit_start,
-                    explicit_end=self.explicit_end,
-                    version=self.version,
-                    tags=self.tags,
-                    dumper=self,
-                ),
-            )
-        return getattr(self, attr)
 
-    @property
-    def representer(self):
-        # type: () -> Any
-        attr = '_' + sys._getframe().f_code.co_name
-        if not hasattr(self, attr):
-            repres = self.Representer(
-                default_style=self.default_style,
-                default_flow_style=self.default_flow_style,
-                dumper=self,
-            )
-            if self.sort_base_mapping_type_on_output is not None:
-                repres.sort_base_mapping_type_on_output = self.sort_base_mapping_type_on_output
-            setattr(self, attr, repres)
-        return getattr(self, attr)
 
     # separate output resolver?
 
@@ -352,37 +234,6 @@ class YAML(object):
             except AttributeError:
                 pass
 
-    def load_all(self, stream, _kw=enforce):  # , skip=None):
-        # type: (Union[Path, StreamTextType], Any) -> Any
-        if _kw is not enforce:
-            raise TypeError(
-                '{}.__init__() takes no positional argument but at least '
-                'one was given ({!r})'.format(self.__class__.__name__, _kw)
-            )
-        if not hasattr(stream, 'read') and hasattr(stream, 'open'):
-            # pathlib.Path() instance
-            with stream.open('r') as fp:
-                for d in self.load_all(fp, _kw=enforce):
-                    yield d
-                return
-        # if skip is None:
-        #     skip = []
-        # elif isinstance(skip, int):
-        #     skip = [skip]
-        constructor, parser = self.get_constructor_parser(stream)
-        try:
-            while constructor.check_data():
-                yield constructor.get_data()
-        finally:
-            parser.dispose()
-            try:
-                self._reader.reset_reader()
-            except AttributeError:
-                pass
-            try:
-                self._scanner.reset_scanner()
-            except AttributeError:
-                pass
 
     def get_constructor_parser(self, stream):
         # type: (StreamTextType) -> Any
@@ -472,55 +323,7 @@ class YAML(object):
         """
         Serialize a sequence of Python objects into a YAML stream.
         """
-        if not hasattr(stream, 'write') and hasattr(stream, 'open'):
-            # pathlib.Path() instance
-            with stream.open('w') as fp:
-                return self.dump_all(documents, fp, _kw, transform=transform)
-        if _kw is not enforce:
-            raise TypeError(
-                '{}.dump(_all) takes two positional argument but at least '
-                'three were given ({!r})'.format(self.__class__.__name__, _kw)
-            )
-        # The stream should have the methods `write` and possibly `flush`.
-        if self.top_level_colon_align is True:
-            tlca = max([len(str(x)) for x in documents[0]])  # type: Any
-        else:
-            tlca = self.top_level_colon_align
-        if transform is not None:
-            fstream = stream
-            if self.encoding is None:
-                stream = StringIO()
-            else:
-                stream = BytesIO()
-        serializer, representer, emitter = self.get_serializer_representer_emitter(
-            stream, tlca
-        )
-        try:
-            self.serializer.open()
-            for data in documents:
-                try:
-                    self.representer.represent(data)
-                except AttributeError:
-                    # nprint(dir(dumper._representer))
-                    raise
-            self.serializer.close()
-        finally:
-            try:
-                self.emitter.dispose()
-            except AttributeError:
-                raise
-                # self.dumper.dispose()  # cyaml
-            delattr(self, '_serializer')
-            delattr(self, '_emitter')
-        if transform:
-            val = stream.getvalue()
-            if self.encoding:
-                val = val.decode(self.encoding)
-            if fstream is None:
-                transform(val)
-            else:
-                fstream.write(transform(val))
-        return None
+        pass
 
     def get_serializer_representer_emitter(self, stream, tlca):
         # type: (StreamType, Any) -> Any
@@ -609,23 +412,7 @@ class YAML(object):
         return dumper, dumper, dumper
 
     # basic types
-    def map(self, **kw):
-        # type: (Any) -> Any
-        if 'rt' in self.typ:
-            from dynaconf.vendor.ruamel.yaml.comments import CommentedMap
 
-            return CommentedMap(**kw)
-        else:
-            return dict(**kw)
-
-    def seq(self, *args):
-        # type: (Any) -> Any
-        if 'rt' in self.typ:
-            from dynaconf.vendor.ruamel.yaml.comments import CommentedSeq
-
-            return CommentedSeq(*args)
-        else:
-            return list(*args)
 
     # helpers
     def official_plug_ins(self):
@@ -643,28 +430,7 @@ class YAML(object):
         - if it has methods to_yaml/from_yaml use those to dump/load else dump attributes
           as mapping
         """
-        tag = getattr(cls, 'yaml_tag', '!' + cls.__name__)
-        try:
-            self.representer.add_representer(cls, cls.to_yaml)
-        except AttributeError:
-
-            def t_y(representer, data):
-                # type: (Any, Any) -> Any
-                return representer.represent_yaml_object(
-                    tag, data, cls, flow_style=representer.default_flow_style
-                )
-
-            self.representer.add_representer(cls, t_y)
-        try:
-            self.constructor.add_constructor(tag, cls.from_yaml)
-        except AttributeError:
-
-            def f_y(constructor, node):
-                # type: (Any, Any) -> Any
-                return constructor.construct_yaml_object(node, cls)
-
-            self.constructor.add_constructor(tag, f_y)
-        return cls
+        pass
 
     def parse(self, stream):
         # type: (StreamTextType) -> Any
@@ -702,14 +468,6 @@ class YAML(object):
         self._context_manager = None
 
     # ### backwards compatibility
-    def _indent(self, mapping=None, sequence=None, offset=None):
-        # type: (Any, Any, Any) -> None
-        if mapping is not None:
-            self.map_indent = mapping
-        if sequence is not None:
-            self.sequence_indent = sequence
-        if offset is not None:
-            self.sequence_dash_offset = offset
 
     @property
     def indent(self):
@@ -721,20 +479,8 @@ class YAML(object):
         # type: (Any) -> None
         self.old_indent = val
 
-    @property
-    def block_seq_indent(self):
-        # type: () -> Any
-        return self.sequence_dash_offset
 
-    @block_seq_indent.setter
-    def block_seq_indent(self, val):
-        # type: (Any) -> None
-        self.sequence_dash_offset = val
 
-    def compact(self, seq_seq=None, seq_map=None):
-        # type: (Any, Any) -> None
-        self.compact_seq_seq = seq_seq
-        self.compact_seq_map = seq_map
 
 
 class YAMLContextManager(object):
@@ -852,33 +598,7 @@ def yaml_object(yml):
     If methods to_yaml and/or from_yaml are available, these are called for dumping resp.
     loading, default routines (dumping a mapping of the attributes) used otherwise.
     """
-
-    def yo_deco(cls):
-        # type: (Any) -> Any
-        tag = getattr(cls, 'yaml_tag', '!' + cls.__name__)
-        try:
-            yml.representer.add_representer(cls, cls.to_yaml)
-        except AttributeError:
-
-            def t_y(representer, data):
-                # type: (Any, Any) -> Any
-                return representer.represent_yaml_object(
-                    tag, data, cls, flow_style=representer.default_flow_style
-                )
-
-            yml.representer.add_representer(cls, t_y)
-        try:
-            yml.constructor.add_constructor(tag, cls.from_yaml)
-        except AttributeError:
-
-            def f_y(constructor, node):
-                # type: (Any, Any) -> Any
-                return constructor.construct_yaml_object(node, cls)
-
-            yml.constructor.add_constructor(tag, f_y)
-        return cls
-
-    return yo_deco
+    pass
 
 
 ########################################################################################
@@ -889,12 +609,7 @@ def scan(stream, Loader=Loader):
     """
     Scan a YAML stream and produce scanning tokens.
     """
-    loader = Loader(stream)
-    try:
-        while loader.scanner.check_token():
-            yield loader.scanner.get_token()
-    finally:
-        loader._parser.dispose()
+    pass
 
 
 def parse(stream, Loader=Loader):
@@ -916,11 +631,7 @@ def compose(stream, Loader=Loader):
     Parse the first YAML document in a stream
     and produce the corresponding representation tree.
     """
-    loader = Loader(stream)
-    try:
-        return loader.get_single_node()
-    finally:
-        loader.dispose()
+    pass
 
 
 def compose_all(stream, Loader=Loader):
@@ -929,12 +640,7 @@ def compose_all(stream, Loader=Loader):
     Parse all YAML documents in a stream
     and produce corresponding representation trees.
     """
-    loader = Loader(stream)
-    try:
-        while loader.check_node():
-            yield loader._composer.get_node()
-    finally:
-        loader._parser.dispose()
+    pass
 
 
 def load(stream, Loader=None, version=None, preserve_quotes=None):
@@ -967,23 +673,7 @@ def load_all(stream, Loader=None, version=None, preserve_quotes=None):
     Parse all YAML documents in a stream
     and produce corresponding Python objects.
     """
-    if Loader is None:
-        warnings.warn(UnsafeLoaderWarning.text, UnsafeLoaderWarning, stacklevel=2)
-        Loader = UnsafeLoader
-    loader = Loader(stream, version, preserve_quotes=preserve_quotes)
-    try:
-        while loader._constructor.check_data():
-            yield loader._constructor.get_data()
-    finally:
-        loader._parser.dispose()
-        try:
-            loader._reader.reset_reader()
-        except AttributeError:
-            pass
-        try:
-            loader._scanner.reset_scanner()
-        except AttributeError:
-            pass
+    pass
 
 
 def safe_load(stream, version=None):
@@ -1003,7 +693,7 @@ def safe_load_all(stream, version=None):
     and produce corresponding Python objects.
     Resolve only basic YAML tags.
     """
-    return load_all(stream, SafeLoader, version)
+    pass
 
 
 def round_trip_load(stream, version=None, preserve_quotes=None):
@@ -1013,7 +703,7 @@ def round_trip_load(stream, version=None, preserve_quotes=None):
     and produce the corresponding Python object.
     Resolve only basic YAML tags.
     """
-    return load(stream, RoundTripLoader, version, preserve_quotes=preserve_quotes)
+    pass
 
 
 def round_trip_load_all(stream, version=None, preserve_quotes=None):
@@ -1023,7 +713,7 @@ def round_trip_load_all(stream, version=None, preserve_quotes=None):
     and produce corresponding Python objects.
     Resolve only basic YAML tags.
     """
-    return load_all(stream, RoundTripLoader, version, preserve_quotes=preserve_quotes)
+    pass
 
 
 def emit(
@@ -1258,7 +948,7 @@ def safe_dump_all(documents, stream=None, **kwds):
     Produce only basic YAML tags.
     If stream is None, return the produced string instead.
     """
-    return dump_all(documents, stream, Dumper=SafeDumper, **kwds)
+    pass
 
 
 def safe_dump(data, stream=None, **kwds):
@@ -1268,51 +958,9 @@ def safe_dump(data, stream=None, **kwds):
     Produce only basic YAML tags.
     If stream is None, return the produced string instead.
     """
-    return dump_all([data], stream, Dumper=SafeDumper, **kwds)
+    pass
 
 
-def round_trip_dump(
-    data,
-    stream=None,
-    Dumper=RoundTripDumper,
-    default_style=None,
-    default_flow_style=None,
-    canonical=None,
-    indent=None,
-    width=None,
-    allow_unicode=None,
-    line_break=None,
-    encoding=enc,
-    explicit_start=None,
-    explicit_end=None,
-    version=None,
-    tags=None,
-    block_seq_indent=None,
-    top_level_colon_align=None,
-    prefix_colon=None,
-):
-    # type: (Any, Optional[StreamType], Any, Any, Any, Optional[bool], Optional[int], Optional[int], Optional[bool], Any, Any, Optional[bool], Optional[bool], Optional[VersionType], Any, Any, Any, Any) -> Optional[str]   # NOQA
-    allow_unicode = True if allow_unicode is None else allow_unicode
-    return dump_all(
-        [data],
-        stream,
-        Dumper=Dumper,
-        default_style=default_style,
-        default_flow_style=default_flow_style,
-        canonical=canonical,
-        indent=indent,
-        width=width,
-        allow_unicode=allow_unicode,
-        line_break=line_break,
-        encoding=encoding,
-        explicit_start=explicit_start,
-        explicit_end=explicit_end,
-        version=version,
-        tags=tags,
-        block_seq_indent=block_seq_indent,
-        top_level_colon_align=top_level_colon_align,
-        prefix_colon=prefix_colon,
-    )
 
 
 # Loader/Dumper are no longer composites, to get to the associated
@@ -1329,27 +977,7 @@ def add_implicit_resolver(
     the corresponding tag is assigned to the scalar.
     first is a sequence of possible initial characters or None.
     """
-    if Loader is None and Dumper is None:
-        resolver.add_implicit_resolver(tag, regexp, first)
-        return
-    if Loader:
-        if hasattr(Loader, 'add_implicit_resolver'):
-            Loader.add_implicit_resolver(tag, regexp, first)
-        elif issubclass(
-            Loader, (BaseLoader, SafeLoader, ruamel.yaml.loader.Loader, RoundTripLoader)
-        ):
-            Resolver.add_implicit_resolver(tag, regexp, first)
-        else:
-            raise NotImplementedError
-    if Dumper:
-        if hasattr(Dumper, 'add_implicit_resolver'):
-            Dumper.add_implicit_resolver(tag, regexp, first)
-        elif issubclass(
-            Dumper, (BaseDumper, SafeDumper, ruamel.yaml.dumper.Dumper, RoundTripDumper)
-        ):
-            Resolver.add_implicit_resolver(tag, regexp, first)
-        else:
-            raise NotImplementedError
+    pass
 
 
 # this code currently not tested
@@ -1361,27 +989,7 @@ def add_path_resolver(tag, path, kind=None, Loader=None, Dumper=None, resolver=R
     to a node in the representation tree.
     Keys can be string values, integers, or None.
     """
-    if Loader is None and Dumper is None:
-        resolver.add_path_resolver(tag, path, kind)
-        return
-    if Loader:
-        if hasattr(Loader, 'add_path_resolver'):
-            Loader.add_path_resolver(tag, path, kind)
-        elif issubclass(
-            Loader, (BaseLoader, SafeLoader, ruamel.yaml.loader.Loader, RoundTripLoader)
-        ):
-            Resolver.add_path_resolver(tag, path, kind)
-        else:
-            raise NotImplementedError
-    if Dumper:
-        if hasattr(Dumper, 'add_path_resolver'):
-            Dumper.add_path_resolver(tag, path, kind)
-        elif issubclass(
-            Dumper, (BaseDumper, SafeDumper, ruamel.yaml.dumper.Dumper, RoundTripDumper)
-        ):
-            Resolver.add_path_resolver(tag, path, kind)
-        else:
-            raise NotImplementedError
+    pass
 
 
 def add_constructor(tag, object_constructor, Loader=None, constructor=Constructor):

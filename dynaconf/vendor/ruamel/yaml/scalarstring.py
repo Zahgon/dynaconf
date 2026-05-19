@@ -36,12 +36,6 @@ class ScalarString(text_type):
         # type: (Any, Any, int) -> Any
         return type(self)((text_type.replace(self, old, new, maxreplace)))
 
-    @property
-    def anchor(self):
-        # type: () -> Any
-        if not hasattr(self, Anchor.attrib):
-            setattr(self, Anchor.attrib, Anchor())
-        return getattr(self, Anchor.attrib)
 
     def yaml_anchor(self, any=False):
         # type: (bool) -> Any
@@ -110,9 +104,6 @@ class PlainScalarString(ScalarString):
         return ScalarString.__new__(cls, value, anchor=anchor)
 
 
-def preserve_literal(s):
-    # type: (Text) -> Text
-    return LiteralScalarString(s.replace('\r\n', '\n').replace('\r', '\n'))
 
 
 def walk_tree(base, map=None):
@@ -129,28 +120,4 @@ def walk_tree(base, map=None):
         map[':'] = SingleQuotedScalarString
         walk_tree(data, map=map)
     """
-    from dynaconf.vendor.ruamel.yaml.compat import string_types
-    from dynaconf.vendor.ruamel.yaml.compat import MutableMapping, MutableSequence  # type: ignore
-
-    if map is None:
-        map = {'\n': preserve_literal}
-
-    if isinstance(base, MutableMapping):
-        for k in base:
-            v = base[k]  # type: Text
-            if isinstance(v, string_types):
-                for ch in map:
-                    if ch in v:
-                        base[k] = map[ch](v)
-                        break
-            else:
-                walk_tree(v)
-    elif isinstance(base, MutableSequence):
-        for idx, elem in enumerate(base):
-            if isinstance(elem, string_types):
-                for ch in map:
-                    if ch in elem:  # type: ignore
-                        base[idx] = map[ch](elem)
-                        break
-            else:
-                walk_tree(elem)
+    pass

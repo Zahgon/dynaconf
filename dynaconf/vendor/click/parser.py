@@ -148,9 +148,6 @@ class Option:
         self.const = const
         self.obj = obj
 
-    @property
-    def takes_value(self):
-        return self.action in ("store", "append")
 
     def process(self, value, state):
         if self.action == "store":

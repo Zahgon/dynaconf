@@ -98,49 +98,9 @@ class _FixupStream:
     def __getattr__(self, name):
         return getattr(self._stream, name)
 
-    def read1(self, size):
-        f = getattr(self._stream, "read1", None)
-        if f is not None:
-            return f(size)
 
-        return self._stream.read(size)
 
-    def readable(self):
-        if self._force_readable:
-            return True
-        x = getattr(self._stream, "readable", None)
-        if x is not None:
-            return x()
-        try:
-            self._stream.read(0)
-        except Exception:
-            return False
-        return True
 
-    def writable(self):
-        if self._force_writable:
-            return True
-        x = getattr(self._stream, "writable", None)
-        if x is not None:
-            return x()
-        try:
-            self._stream.write("")
-        except Exception:
-            try:
-                self._stream.write(b"")
-            except Exception:
-                return False
-        return True
-
-    def seekable(self):
-        x = getattr(self._stream, "seekable", None)
-        if x is not None:
-            return x()
-        try:
-            self._stream.seek(self._stream.tell())
-        except Exception:
-            return False
-        return True
 
 
 def is_bytes(x):
@@ -307,11 +267,6 @@ def get_binary_stdout():
     return writer
 
 
-def get_binary_stderr():
-    writer = _find_binary_writer(sys.stderr)
-    if writer is None:
-        raise RuntimeError("Was not able to determine binary stream for sys.stderr.")
-    return writer
 
 
 def get_text_stdin(encoding=None, errors=None):
@@ -444,9 +399,6 @@ class _AtomicFile:
         self._real_filename = real_filename
         self.closed = False
 
-    @property
-    def name(self):
-        return self._real_filename
 
     def close(self, delete=False):
         if self.closed:
@@ -530,12 +482,6 @@ if WIN:
             rv = ansi_wrapper.stream
             _write = rv.write
 
-            def _safe_write(s):
-                try:
-                    return _write(s)
-                except BaseException:
-                    ansi_wrapper.reset_all()
-                    raise
 
             rv.write = _safe_write
             try:

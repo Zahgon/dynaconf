@@ -15,10 +15,6 @@ empty = Empty()
 
 
 def new_method_proxy(func):
-    def inner(self, *args):
-        if self._wrapped is empty:
-            self._setup()
-        return func(self._wrapped, *args)
 
     return inner
 
@@ -140,4 +136,4 @@ def unpickle_lazyobject(wrapped):
     Used to unpickle lazy objects. Just return its argument, which will be the
     wrapped object.
     """
-    return wrapped
+    pass

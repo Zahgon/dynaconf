@@ -30,12 +30,6 @@ class ScalarBoolean(int):
             b.yaml_set_anchor(anchor, always_dump=True)
         return b
 
-    @property
-    def anchor(self):
-        # type: () -> Any
-        if not hasattr(self, Anchor.attrib):
-            setattr(self, Anchor.attrib, Anchor())
-        return getattr(self, Anchor.attrib)
 
     def yaml_anchor(self, any=False):
         # type: (bool) -> Any

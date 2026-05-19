@@ -158,12 +158,7 @@ class BoxList(list):
         :param json_kwargs: additional arguments to pass to json.dump(s)
         :return: string of JSON or return of `json.dump`
         """
-        if filename and multiline:
-            lines = [_to_json(item, filename=False, encoding=encoding, errors=errors, **json_kwargs) for item in self]
-            with open(filename, 'w', encoding=encoding, errors=errors) as f:
-                f.write("\n".join(lines))
-        else:
-            return _to_json(self.to_list(), filename=filename, encoding=encoding, errors=errors, **json_kwargs)
+        pass
 
     @classmethod
     def from_json(cls, json_string: str = None, filename: str = None, encoding: str = 'utf-8', errors: str = 'strict',
@@ -268,9 +263,4 @@ class BoxList(list):
             raise BoxError(f'{key_name} was not found.')
         return cls(data[key_name], **bx_args)
 
-    def to_csv(self, filename, encoding: str = 'utf-8', errors: str = 'strict'):
-        _to_csv(self, filename=filename, encoding=encoding, errors=errors)
 
-    @classmethod
-    def from_csv(cls, filename, encoding: str = 'utf-8', errors: str = 'strict'):
-        return cls(_from_csv(filename=filename, encoding=encoding, errors=errors))

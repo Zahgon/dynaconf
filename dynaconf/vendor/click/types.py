@@ -57,7 +57,7 @@ class ParamType:
         """Converts the value.  This is not invoked for values that are
         `None` (the missing value).
         """
-        return value
+        pass
 
     def split_envvar_value(self, rv):
         """Given a value from an environment variable this splits it up
@@ -87,23 +87,11 @@ class FuncParamType(ParamType):
         self.name = func.__name__
         self.func = func
 
-    def convert(self, value, param, ctx):
-        try:
-            return self.func(value)
-        except ValueError:
-            try:
-                value = str(value)
-            except UnicodeError:
-                value = value.decode("utf-8", "replace")
-
-            self.fail(value, param, ctx)
 
 
 class UnprocessedParamType(ParamType):
     name = "text"
 
-    def convert(self, value, param, ctx):
-        return value
 
     def __repr__(self):
         return "UNPROCESSED"
@@ -112,22 +100,6 @@ class UnprocessedParamType(ParamType):
 class StringParamType(ParamType):
     name = "text"
 
-    def convert(self, value, param, ctx):
-        if isinstance(value, bytes):
-            enc = _get_argv_encoding()
-            try:
-                value = value.decode(enc)
-            except UnicodeError:
-                fs_enc = get_filesystem_encoding()
-                if fs_enc != enc:
-                    try:
-                        value = value.decode(fs_enc)
-                    except UnicodeError:
-                        value = value.decode("utf-8", "replace")
-                else:
-                    value = value.decode("utf-8", "replace")
-            return value
-        return value
 
     def __repr__(self):
         return "STRING"
@@ -163,36 +135,6 @@ class Choice(ParamType):
         choice_str = ",\n\t".join(self.choices)
         return f"Choose from:\n\t{choice_str}"
 
-    def convert(self, value, param, ctx):
-        # Match through normalization and case sensitivity
-        # first do token_normalize_func, then lowercase
-        # preserve original `value` to produce an accurate message in
-        # `self.fail`
-        normed_value = value
-        normed_choices = {choice: choice for choice in self.choices}
-
-        if ctx is not None and ctx.token_normalize_func is not None:
-            normed_value = ctx.token_normalize_func(value)
-            normed_choices = {
-                ctx.token_normalize_func(normed_choice): original
-                for normed_choice, original in normed_choices.items()
-            }
-
-        if not self.case_sensitive:
-            normed_value = normed_value.casefold()
-            normed_choices = {
-                normed_choice.casefold(): original
-                for normed_choice, original in normed_choices.items()
-            }
-
-        if normed_value in normed_choices:
-            return normed_choices[normed_value]
-
-        self.fail(
-            f"invalid choice: {value}. (choose from {', '.join(self.choices)})",
-            param,
-            ctx,
-        )
 
     def __repr__(self):
         return f"Choice({list(self.choices)})"
@@ -227,22 +169,7 @@ class DateTime(ParamType):
     def get_metavar(self, param):
         return f"[{'|'.join(self.formats)}]"
 
-    def _try_to_convert_date(self, value, format):
-        try:
-            return datetime.strptime(value, format)
-        except ValueError:
-            return None
 
-    def convert(self, value, param, ctx):
-        # Exact match
-        for format in self.formats:
-            dtime = self._try_to_convert_date(value, format)
-            if dtime:
-                return dtime
-
-        self.fail(
-            f"invalid datetime format: {value}. (choose from {', '.join(self.formats)})"
-        )
 
     def __repr__(self):
         return "DateTime"
@@ -251,11 +178,6 @@ class DateTime(ParamType):
 class IntParamType(ParamType):
     name = "integer"
 
-    def convert(self, value, param, ctx):
-        try:
-            return int(value)
-        except ValueError:
-            self.fail(f"{value} is not a valid integer", param, ctx)
 
     def __repr__(self):
         return "INT"
@@ -277,38 +199,6 @@ class IntRange(IntParamType):
         self.max = max
         self.clamp = clamp
 
-    def convert(self, value, param, ctx):
-        rv = IntParamType.convert(self, value, param, ctx)
-        if self.clamp:
-            if self.min is not None and rv < self.min:
-                return self.min
-            if self.max is not None and rv > self.max:
-                return self.max
-        if (
-            self.min is not None
-            and rv < self.min
-            or self.max is not None
-            and rv > self.max
-        ):
-            if self.min is None:
-                self.fail(
-                    f"{rv} is bigger than the maximum valid value {self.max}.",
-                    param,
-                    ctx,
-                )
-            elif self.max is None:
-                self.fail(
-                    f"{rv} is smaller than the minimum valid value {self.min}.",
-                    param,
-                    ctx,
-                )
-            else:
-                self.fail(
-                    f"{rv} is not in the valid range of {self.min} to {self.max}.",
-                    param,
-                    ctx,
-                )
-        return rv
 
     def __repr__(self):
         return f"IntRange({self.min}, {self.max})"
@@ -317,11 +207,6 @@ class IntRange(IntParamType):
 class FloatParamType(ParamType):
     name = "float"
 
-    def convert(self, value, param, ctx):
-        try:
-            return float(value)
-        except ValueError:
-            self.fail(f"{value} is not a valid floating point value", param, ctx)
 
     def __repr__(self):
         return "FLOAT"
@@ -343,38 +228,6 @@ class FloatRange(FloatParamType):
         self.max = max
         self.clamp = clamp
 
-    def convert(self, value, param, ctx):
-        rv = FloatParamType.convert(self, value, param, ctx)
-        if self.clamp:
-            if self.min is not None and rv < self.min:
-                return self.min
-            if self.max is not None and rv > self.max:
-                return self.max
-        if (
-            self.min is not None
-            and rv < self.min
-            or self.max is not None
-            and rv > self.max
-        ):
-            if self.min is None:
-                self.fail(
-                    f"{rv} is bigger than the maximum valid value {self.max}.",
-                    param,
-                    ctx,
-                )
-            elif self.max is None:
-                self.fail(
-                    f"{rv} is smaller than the minimum valid value {self.min}.",
-                    param,
-                    ctx,
-                )
-            else:
-                self.fail(
-                    f"{rv} is not in the valid range of {self.min} to {self.max}.",
-                    param,
-                    ctx,
-                )
-        return rv
 
     def __repr__(self):
         return f"FloatRange({self.min}, {self.max})"
@@ -383,15 +236,6 @@ class FloatRange(FloatParamType):
 class BoolParamType(ParamType):
     name = "boolean"
 
-    def convert(self, value, param, ctx):
-        if isinstance(value, bool):
-            return bool(value)
-        value = value.lower()
-        if value in ("true", "t", "1", "yes", "y"):
-            return True
-        elif value in ("false", "f", "0", "no", "n"):
-            return False
-        self.fail(f"{value} is not a valid boolean", param, ctx)
 
     def __repr__(self):
         return "BOOL"
@@ -400,13 +244,6 @@ class BoolParamType(ParamType):
 class UUIDParameterType(ParamType):
     name = "uuid"
 
-    def convert(self, value, param, ctx):
-        import uuid
-
-        try:
-            return uuid.UUID(value)
-        except ValueError:
-            self.fail(f"{value} is not a valid UUID value", param, ctx)
 
     def __repr__(self):
         return "UUID"
@@ -451,50 +288,7 @@ class File(ParamType):
         self.lazy = lazy
         self.atomic = atomic
 
-    def resolve_lazy_flag(self, value):
-        if self.lazy is not None:
-            return self.lazy
-        if value == "-":
-            return False
-        elif "w" in self.mode:
-            return True
-        return False
 
-    def convert(self, value, param, ctx):
-        try:
-            if hasattr(value, "read") or hasattr(value, "write"):
-                return value
-
-            lazy = self.resolve_lazy_flag(value)
-
-            if lazy:
-                f = LazyFile(
-                    value, self.mode, self.encoding, self.errors, atomic=self.atomic
-                )
-                if ctx is not None:
-                    ctx.call_on_close(f.close_intelligently)
-                return f
-
-            f, should_close = open_stream(
-                value, self.mode, self.encoding, self.errors, atomic=self.atomic
-            )
-            # If a context is provided, we automatically close the file
-            # at the end of the context execution (or flush out).  If a
-            # context does not exist, it's the caller's responsibility to
-            # properly close the file.  This for instance happens when the
-            # type is used with prompts.
-            if ctx is not None:
-                if should_close:
-                    ctx.call_on_close(safecall(f.close))
-                else:
-                    ctx.call_on_close(safecall(f.flush))
-            return f
-        except OSError as e:  # noqa: B014
-            self.fail(
-                f"Could not open file: {filename_to_ui(value)}: {get_strerror(e)}",
-                param,
-                ctx,
-            )
 
 
 class Path(ParamType):
@@ -560,60 +354,7 @@ class Path(ParamType):
             self.name = "path"
             self.path_type = "Path"
 
-    def coerce_path_result(self, rv):
-        if self.type is not None and not isinstance(rv, self.type):
-            if self.type is str:
-                rv = rv.decode(get_filesystem_encoding())
-            else:
-                rv = rv.encode(get_filesystem_encoding())
-        return rv
 
-    def convert(self, value, param, ctx):
-        rv = value
-
-        is_dash = self.file_okay and self.allow_dash and rv in (b"-", "-")
-
-        if not is_dash:
-            if self.resolve_path:
-                rv = os.path.realpath(rv)
-
-            try:
-                st = os.stat(rv)
-            except OSError:
-                if not self.exists:
-                    return self.coerce_path_result(rv)
-                self.fail(
-                    f"{self.path_type} {filename_to_ui(value)!r} does not exist.",
-                    param,
-                    ctx,
-                )
-
-            if not self.file_okay and stat.S_ISREG(st.st_mode):
-                self.fail(
-                    f"{self.path_type} {filename_to_ui(value)!r} is a file.",
-                    param,
-                    ctx,
-                )
-            if not self.dir_okay and stat.S_ISDIR(st.st_mode):
-                self.fail(
-                    f"{self.path_type} {filename_to_ui(value)!r} is a directory.",
-                    param,
-                    ctx,
-                )
-            if self.writable and not os.access(value, os.W_OK):
-                self.fail(
-                    f"{self.path_type} {filename_to_ui(value)!r} is not writable.",
-                    param,
-                    ctx,
-                )
-            if self.readable and not os.access(value, os.R_OK):
-                self.fail(
-                    f"{self.path_type} {filename_to_ui(value)!r} is not readable.",
-                    param,
-                    ctx,
-                )
-
-        return self.coerce_path_result(rv)
 
 
 class Tuple(CompositeParamType):
@@ -633,21 +374,8 @@ class Tuple(CompositeParamType):
     def __init__(self, types):
         self.types = [convert_type(ty) for ty in types]
 
-    @property
-    def name(self):
-        return f"<{' '.join(ty.name for ty in self.types)}>"
 
-    @property
-    def arity(self):
-        return len(self.types)
 
-    def convert(self, value, param, ctx):
-        if len(value) != len(self.types):
-            raise TypeError(
-                "It would appear that nargs is set to conflict with the"
-                " composite type arity."
-            )
-        return tuple(ty(x, param, ctx) for ty, x in zip(self.types, value))
 
 
 def convert_type(ty, default=None):

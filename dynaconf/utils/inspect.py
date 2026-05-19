@@ -37,11 +37,7 @@ json_compact = partial(json.dump, default=str)
 
 def yaml_dumper_with_defaults(data: dict, text_stream: TextIO) -> None:
     """Easier way to get YAML dumper to handle unseralizable types"""
-    yaml = YAML()
-    # let JSON handle unserializable types and then load it back
-    data = json.loads(json.dumps(data, default=str))
-    yaml.default_flow_style = False
-    yaml.dump(data, text_stream)
+    pass
 
 
 builtin_dumpers = {
@@ -148,8 +144,6 @@ def inspect_settings(
         if env.lower() not in registered_envs:
             raise EnvNotFoundError(f"The requested env is not valid: {env!r}")
 
-        def env_filter(src: SourceMetadata) -> bool:  # noqa: F811
-            return src.env.lower() == env.lower()
 
     history = get_history(
         original_settings,
@@ -201,17 +195,7 @@ def _default_report_builder(**kwargs) -> dict:
     Accept the kwargs passed inside `inspect_settings` and returns a dict with
     {header, current, history} as top-level keys.
     """
-    return {
-        "header": {
-            "env_filter": str(kwargs.get("env")),
-            "key_filter": str(kwargs.get("key")),
-            "new_first": str(kwargs.get("new_first")),
-            "history_limit": str(kwargs.get("history_limit")),
-            "include_internal": str(kwargs.get("include_internal")),
-        },
-        "current": kwargs.get("current"),
-        "history": kwargs.get("history"),
-    }
+    pass
 
 
 def get_history(

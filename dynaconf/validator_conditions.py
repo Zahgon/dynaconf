@@ -20,47 +20,47 @@ except ImportError:
 
 def eq(value, other) -> bool:
     """Equals"""
-    return value == other
+    pass
 
 
 def ne(value, other) -> bool:
     """Not equals"""
-    return value != other
+    pass
 
 
 def gt(value, other) -> bool:
     """Greater than"""
-    return value > other
+    pass
 
 
 def lt(value, other) -> bool:
     """Lower than"""
-    return value < other
+    pass
 
 
 def ge(value, other) -> bool:
     """Greater than or equal"""
-    return value >= other
+    pass
 
 
 def gte(value, other) -> bool:
     """backwards compatibility"""
-    return ge(value, other)
+    pass
 
 
 def le(value, other) -> bool:
     """Lower than or equal"""
-    return value <= other
+    pass
 
 
 def lte(value, other) -> bool:
     """backwards compatibility"""
-    return le(value, other)
+    pass
 
 
 def identity(value, other) -> bool:
     """Identity check using ID"""
-    return value is other
+    pass
 
 
 def is_type_of(value, other) -> bool:
@@ -102,47 +102,47 @@ def is_type_of(value, other) -> bool:
 
 def is_in(value, other) -> bool:
     """Existence"""
-    return value in other
+    pass
 
 
 def is_not_in(value, other) -> bool:
     """Inexistence"""
-    return value not in other
+    pass
 
 
 def contains(value, other) -> bool:
     """Contains"""
-    return other in value
+    pass
 
 
 def cont(value, other) -> bool:
     """backwards compatibility"""
-    return contains(value, other)
+    pass
 
 
 def not_contains(value, other) -> bool:
     """Not Contains"""
-    return other not in value
+    pass
 
 
 def len_eq(value, other) -> bool:
     """Length Equal"""
-    return len(value) == other
+    pass
 
 
 def len_ne(value, other) -> bool:
     """Length Not equal"""
-    return len(value) != other
+    pass
 
 
 def len_min(value, other) -> bool:
     """Minimum length"""
-    return len(value) >= other
+    pass
 
 
 def len_max(value, other) -> bool:
     """Maximum length"""
-    return len(value) <= other
+    pass
 
 
 def startswith(value, term) -> bool:
@@ -157,23 +157,19 @@ def endswith(value, term) -> bool:
 
 def not_startswith(value, term) -> bool:
     """returns not value.startswith(term) result"""
-    return not value.startswith(term)
+    pass
 
 
 def not_endswith(value, term) -> bool:
     """returns not value.endswith(term) result"""
-    return not value.endswith(term)
+    pass
 
 
 def regex(value, pattern: str | re.Pattern) -> bool:
     """Matches a regexp against the value"""
-    if isinstance(pattern, str):
-        pattern = re.compile(pattern)
-    return bool(pattern.match(value))
+    pass
 
 
 def not_regex(value, pattern: str | re.Pattern) -> bool:
     """Not Matches a regexp against the value"""
-    if isinstance(pattern, str):
-        pattern = re.compile(pattern)
-    return not pattern.match(value)
+    pass

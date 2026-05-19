@@ -136,7 +136,7 @@ class LazySettings(LazyObject):
     @property
     def configured(self):
         """If wrapped is configured"""
-        return self._wrapped is not empty
+        pass
 
     def __call__(self, *args, **kwargs):
         """Allow direct call of settings('val')
@@ -246,16 +246,9 @@ class DynaconfCore:
         if key not in fresh_vars and not is_lazy:
             cache[(self.id, key)] = value
 
-    def clear_cache(self, key=None):
-        if not cache_enabled:
-            return
-        cache.clear()
 
     # COPYING
 
-    @cached_property
-    def id(self):
-        return f"{self._id}-{get_unique_id()}"
 
     def __deepcopy__(self, memo):
         """Custom deepcopy to ensure unique id generation for copied cores."""
@@ -278,17 +271,7 @@ class DynaconfCore:
 
 def invalidates_cache(func):
     """Decorator that clears the cache before calling the decorated method."""
-
-    @wraps(func)
-    def wrapper(self, *args, **kwargs):
-        # core should encapsulates all the caching logic
-        # using getattr because before Settings init it's unset
-        core = getattr(self, "__core__", None)
-        if core:
-            core.clear_cache()
-        return func(self, *args, **kwargs)
-
-    return wrapper
+    pass
 
 
 class Settings:
@@ -347,14 +330,11 @@ class Settings:
     def filter_strategy(self):
         return self.__core__.config.filter_strategy
 
-    @property
-    def validators(self):
-        return self.__core__.validators
 
     @property
     def store(self):
         """Gets internal storage"""
-        return self.__core__.store
+        pass
 
     def __getattr__(self, key):
         # do we have cached value?
@@ -707,33 +687,33 @@ class Settings:
 
     def exists_in_environ(self, key):
         """Return True if env variable is exported"""
-        return upperfy(key) in self.environ
+        pass
 
     def as_bool(self, key):
         """Partial method for get with bool cast"""
-        return self.get(key, cast="@bool")
+        pass
 
     def as_int(self, key):
         """Partial method for get with int cast"""
-        return self.get(key, cast="@int")
+        pass
 
     def as_float(self, key):
         """Partial method for get with float cast"""
-        return self.get(key, cast="@float")
+        pass
 
     def as_json(self, key):
         """Partial method for get with json cast"""
-        return self.get(key, cast="@json")
+        pass
 
     @property
     def loaded_envs(self):
         """Get or create internal loaded envs list"""
-        return self.__core__.config.loaded_envs
+        pass
 
     @loaded_envs.setter
     def loaded_envs(self, value):
         """Setter for env list"""
-        self.__core__.config.loaded_envs = value
+        pass
 
     # compat
     loaded_namespaces = loaded_envs
@@ -741,8 +721,7 @@ class Settings:
     @property
     def loaded_by_loaders(self):  # pragma: no cover
         """Gets the internal mapping of LOADER -> values"""
-        config = self.__core__.config
-        return config.loaded_by_loaders
+        pass
 
     @invalidates_cache
     def from_env(self, env="", keep=False, **kwargs):
@@ -874,26 +853,12 @@ class Settings:
 
         :return: context
         """
-
-        self.__core__.config.fresh = True
-        yield
-        self.__core__.config.fresh = False
+        pass
 
     @property
     def current_env(self):
         """Return the current active env"""
-
-        if self.ENVIRONMENTS_FOR_DYNACONF is False:
-            return self.MAIN_ENV_FOR_DYNACONF.lower()
-
-        if self.FORCE_ENV_FOR_DYNACONF is not None:
-            self.ENV_FOR_DYNACONF = self.FORCE_ENV_FOR_DYNACONF
-            return self.FORCE_ENV_FOR_DYNACONF
-
-        try:
-            return self.loaded_envs[-1]
-        except IndexError:
-            return self.ENV_FOR_DYNACONF
+        pass
 
     # compat
     current_namespace = current_env
@@ -901,25 +866,7 @@ class Settings:
     @property
     def settings_module(self):
         """Gets SETTINGS_MODULE variable"""
-        settings_module = parse_conf_data(
-            os.environ.get(
-                self.ENVVAR_FOR_DYNACONF, self.SETTINGS_FILE_FOR_DYNACONF
-            ),
-            tomlfy=True,
-            box_settings=self,
-        )
-        if settings_module != getattr(self, "SETTINGS_MODULE", None):
-            self.set(
-                "SETTINGS_MODULE",
-                settings_module,
-                loader_identifier="settings_module_method",
-            )
-
-        # This is for backewards compatibility, to be removed on 4.x.x
-        if not self.SETTINGS_MODULE and self.get("default_settings_paths"):
-            self.SETTINGS_MODULE = self.get("default_settings_paths")
-
-        return self.SETTINGS_MODULE
+        pass
 
     # Backwards compatibility see #169
     settings_file = settings_module
@@ -1027,94 +974,7 @@ class Settings:
             validate: Pass the flag to validate down
             list_merge: The strategy used for list merging
         """
-        config = self.__core__.config
-        if validate is empty:
-            validate = self.get(
-                "VALIDATE_ON_UPDATE_FOR_DYNACONF"
-            )  # pragma: nocover
-
-        if config.dynaboxify:
-            new_data: dict | DataDict = DataDict(box_settings=self)
-        else:
-            new_data = {}
-        tree = new_data
-        value = parse_conf_data(
-            value,
-            tomlfy=tomlfy,
-            box_settings=self,
-            tomlfy_filter=tomlfy_filter,
-        )
-
-        # 'deep' strategy is the index merging behavior
-        if list_merge != "deep":
-            split_keys = dotted_key.split(".")
-            existing_data = self.get(split_keys[0], {})
-            for k in split_keys[:-1]:
-                tree = tree.setdefault(k, {})
-            value = parse_conf_data(value, tomlfy=tomlfy, box_settings=self)
-            tree[split_keys[-1]] = value
-        else:
-            # TODO @pbrochad: refactor this implementation, it's really cumbersome
-            # https://github.com/dynaconf/dynaconf/issues/todo
-            # Example in the `tree.extend` call in the block below:
-            # if 'id(tree) == id(next_default)' we may get an infinite recursive list. Try:
-            # >>> li=[]
-            # >>> li.extend([li])
-            # >>> li[0][0]...[0]
-            split_keys = dotted_key.replace("[", ".[").split(".")
-            existing_data = self.get(split_keys[0], {})
-            for n, k in enumerate(split_keys):
-                is_not_end = n < (len(split_keys) - 1)
-                if is_not_end:
-                    next_default: Union[list, dict] = (
-                        [] if "[" in split_keys[n + 1] else {}
-                    )
-
-                if "[" not in k:  # accessing field of a dict
-                    if is_not_end:
-                        tree = tree.setdefault(k, next_default)  # get next
-                    else:
-                        tree[k] = value  # assign value
-                elif (
-                    k.startswith("[")
-                    and k.endswith("]")
-                    and isinstance(tree, list)
-                ):  # accessing index of a list
-                    index = int(k.replace("[", "").replace("]", ""))
-                    extended_list = [
-                        next_default.copy()
-                        for _ in range(index + 1)  # type: ignore[attr-defined]
-                    ]
-                    # This makes sure we can assign any arbitrary index
-                    tree.extend(extended_list)
-                    if is_not_end:
-                        tree = tree[index]  # get at index
-                    else:
-                        tree[index] = value  # assign value
-                else:  # odd cases like [2]0
-                    raise (ValueError("Invalid field:", k))
-
-        if existing_data:
-            if config.dynaboxify:
-                old_data: dict | DataDict = DataDict(
-                    {split_keys[0]: existing_data}, box_settings=self
-                )
-            else:
-                old_data = {split_keys[0]: existing_data}
-
-            new_data = object_merge(
-                old=old_data,
-                new=new_data,
-                full_path=split_keys,
-                list_merge=list_merge,  # when to use deep / shallow replace?
-            )
-        self.update(
-            data=new_data,
-            tomlfy=tomlfy,
-            validate=validate,
-            tomlfy_filter=tomlfy_filter,
-            **kwargs,
-        )
+        pass
 
     @invalidates_cache
     def set(
@@ -1140,148 +1000,7 @@ class Settings:
         :param validate: Bool define if validation will be triggered
         :param tomlfy_filter: Optional tuple with the keys where tomlfy should apply
         """
-        core = self.__core__
-        config = core.config
-
-        # Ensure source_metadata always is set even if set is called
-        # without a loader_identifier
-        if isinstance(loader_identifier, str) or loader_identifier is None:
-            source_metadata = SourceMetadata(
-                loader="set_method",
-                identifier=loader_identifier or "undefined",
-                merged=merge is True,
-            )
-        else:  # loader identifier must be a SourceMetadata instance
-            source_metadata = loader_identifier
-
-        if validate is empty:
-            validate = self.get("VALIDATE_ON_UPDATE_FOR_DYNACONF")
-        if dotted_lookup is empty:
-            dotted_lookup = self.get("DOTTED_LOOKUP_FOR_DYNACONF")
-
-        # Do index replacement first
-        list_merge: ListMergeOptions = "shallow"  # default
-        nested_ind = self.get("INDEX_SEPARATOR_FOR_DYNACONF")
-        index_merge_enabled = bool(nested_ind)
-        if index_merge_enabled and isinstance(key, str):
-            list_merge = "deep"
-            # DYNACONF_DATA__a___0__key___2__subkey ->
-            # DYNACONF_DATA__a[0]__key[2]__subkey
-            nested_ind = rf"{nested_ind}(\d+)"
-            key = re.sub(nested_ind, r"[\1]", key)
-
-        nested_sep = self.get("NESTED_SEPARATOR_FOR_DYNACONF")
-
-        if isinstance(key, str):
-            if nested_sep and nested_sep in key:
-                key = key.replace(nested_sep, ".")  # FOO__bar -> FOO.bar
-
-            if ("." in key or "[" in key) and dotted_lookup is True:
-                return self._dotted_set(
-                    key,
-                    value,
-                    loader_identifier=source_metadata,
-                    tomlfy=tomlfy,
-                    validate=validate,
-                    tomlfy_filter=tomlfy_filter,
-                    list_merge=list_merge,
-                )
-            key = upperfy(key.strip())
-
-        parsed = parse_conf_data(
-            value,
-            tomlfy=tomlfy,
-            box_settings=self,
-            tomlfy_filter=tomlfy_filter,
-        )
-
-        # Fix for #869 - The call to getattr trigger early evaluation
-        existing = (
-            self.store.get(key, None) if not isinstance(parsed, Lazy) else None
-        )
-
-        if getattr(parsed, "_dynaconf_insert", False):
-            # `@insert` calls insert in a list by index
-            if existing and isinstance(existing, list):
-                source_metadata = source_metadata._replace(merged=True)
-                existing.insert(parsed.index, parsed.unwrap())
-                parsed = existing
-            else:
-                parsed = [parsed.unwrap()]
-
-        if getattr(parsed, "_dynaconf_del", None):
-            self.unset(key, force=True)  # `@del` in a first level var.
-            return
-
-        if getattr(parsed, "_dynaconf_reset", False):  # pragma: no cover
-            parsed = parsed.unwrap()  # `@reset` in a first level var.
-
-        if getattr(parsed, "_dynaconf_merge_unique", False):
-            # `@merge_unique` in a first level var
-            if existing:
-                # update SourceMetadata (for inspecting purposes)
-                source_metadata = source_metadata._replace(merged=True)
-                parsed = object_merge(existing, parsed.unwrap(), unique=True)
-            else:
-                parsed = parsed.unwrap()
-
-        if getattr(parsed, "_dynaconf_merge", False):
-            # `@merge` in a first level var
-            if existing:
-                # update SourceMetadata (for inspecting purposes)
-                source_metadata = source_metadata._replace(merged=True)
-                parsed = object_merge(existing, parsed.unwrap())
-            else:
-                parsed = parsed.unwrap()
-
-        should_merge = existing is not None and existing != parsed
-        if should_merge:
-            # `dynaconf_merge` used in file root `merge=True`
-            if merge and merge is not empty:
-                source_metadata = source_metadata._replace(merged=True)
-                parsed = object_merge(existing, parsed)
-            else:
-                # `dynaconf_merge` may be used within the key structure
-                # Or merge_enabled is set to True
-                parsed, source_metadata = self._merge_before_set(
-                    existing,
-                    parsed,
-                    source_metadata,
-                    context_merge=merge,
-                )
-
-        if (
-            self.get("DYNABOXIFY", True)
-            and isinstance(parsed, dict)
-            and not isinstance(parsed, DataDict)
-        ):
-            parsed = DataDict(parsed, box_settings=self)
-
-        if isinstance(parsed, list) and not isinstance(parsed, DataList):
-            parsed = DataList(parsed, box_settings=self)
-
-        # Set the parsed value
-        self.store[key] = parsed
-        config.deleted.discard(key)
-
-        # only use super().__setattr__ (uses the 'object' class setattr)
-        # with internal values. Other values should go to internal store
-        if _is_key_internal(key):
-            super().__setattr__(key, parsed)
-
-        # Track history for inspect, store the raw_value
-        if source_metadata in self.loaded_by_loaders:
-            self.loaded_by_loaders[source_metadata][key] = value
-        else:
-            self.loaded_by_loaders[source_metadata] = {key: value}
-
-        if loader_identifier is None:
-            # if .set is called without loader identifier it becomes
-            # a default value and goes away only when explicitly unset
-            config.defaults[key] = parsed
-
-        if validate is True:
-            core.validators.validate()
+        pass
 
     @invalidates_cache
     def update(
@@ -1356,42 +1075,7 @@ class Settings:
         Merge the new value being set with the existing value before set
         Returns the merged value and the updated identifier (for inspecting).
         """
-        # context_merge may come from file_scope or env_scope
-        if context_merge is empty:
-            context_merge = self.get("MERGE_ENABLED_FOR_DYNACONF")
-
-        if isinstance(value, dict):
-            local_merge = value.pop(
-                "dynaconf_merge", value.pop("dynaconf_merge_unique", None)
-            )
-            if local_merge not in (True, False, None) and not value:
-                # In case `dynaconf_merge:` holds value not boolean - ref #241
-                value = local_merge
-
-            if local_merge or (context_merge and local_merge is not False):
-                identifier = (
-                    identifier._replace(merged=True) if identifier else None
-                )
-                value = object_merge(existing, value, list_merge=list_merge)
-
-        if isinstance(value, (list, tuple)):
-            value = list(value)
-            local_merge = None
-            unique = False
-            if "dynaconf_merge" in value:
-                value.remove("dynaconf_merge")
-                local_merge = True
-            elif "dynaconf_merge_unique" in value:
-                value.remove("dynaconf_merge_unique")
-                local_merge = True
-                unique = True
-
-            if local_merge or (context_merge and local_merge is not False):
-                identifier = (
-                    identifier._replace(merged=True) if identifier else None
-                )
-                value = object_merge(existing, value, unique=unique)
-        return value, identifier
+        pass
 
     @property
     def loaders(self):  # pragma: no cover
@@ -1601,19 +1285,7 @@ class Settings:
     @property
     def _root_path(self):
         """ROOT_PATH_FOR_DYNACONF or the path of first loaded file or '.'"""
-        config = self.__core__.config
-
-        if self.ROOT_PATH_FOR_DYNACONF is not None:
-            return self.ROOT_PATH_FOR_DYNACONF
-
-        if config.loaded_files:  # called once
-            root_path = os.path.dirname(config.loaded_files[0])
-            self.set(
-                "ROOT_PATH_FOR_DYNACONF",
-                root_path,
-                loader_identifier="_root_path",
-            )
-            return root_path
+        pass
 
     def load_extra_yaml(self, env, silent, key):
         """This is deprecated, kept for compat
@@ -1670,10 +1342,7 @@ class Settings:
         :param key: The flag name
         :param env: The env to look for
         """
-        env = env or self.ENVVAR_PREFIX_FOR_DYNACONF or "DYNACONF"
-        with self.using_env(env):
-            value = self.get_fresh(key)
-            return value is True or str(value).strip().lower() in true_values
+        pass
 
     def populate_obj(
         self,
@@ -1725,17 +1394,7 @@ class Settings:
 
     def dynaconf_clone(self):
         """Clone the current settings object."""
-        try:
-            return copy.deepcopy(self)
-        except (TypeError, copy.Error):
-            # can't deepcopy settings object because of module object
-            # being set as value in the settings dict
-            new_data = self.to_dict(internal=True)
-            new_data["dynaconf_skip_loaders"] = True
-            new_data["dynaconf_skip_validators"] = True
-            new_data["_registered_hooks"] = {}
-            new_data["_REGISTERED_HOOKS"] = {}
-            return self.__class__(**new_data)
+        pass
 
     @property
     def dynaconf(self):
@@ -1745,31 +1404,18 @@ class Settings:
         keys that are not reserved keyword, so this is a proxy to
         internal methods and attrs.
         """
-
-        class AttrProxy:
-            def __init__(self, obj):
-                self.obj = obj
-
-            def __getattr__(self, name):
-                return getattr(self.obj, f"dynaconf_{name}")
-
-        return AttrProxy(self)
+        pass
 
     @property
     def logger(self):  # pragma: no cover
         """backwards compatibility with pre 3.0 loaders
         In dynaconf 3.0.0 logger and debug messages has been removed.
         """
-        warnings.warn(
-            "logger and DEBUG messages has been removed on dynaconf 3.0.0"
-        )
-        import logging  # noqa
-
-        return logging.getLogger("dynaconf")
+        pass
 
     def is_overridden(self, setting):  # noqa
         """This is to provide Django DJDT support: issue 382"""
-        return False
+        pass
 
 
 """Upper case default settings"""
@@ -1797,17 +1443,8 @@ _PUBLIC_PROPERTIES = [
 ]
 
 
-@lru_cache
-def _is_key_internal(key: str | int) -> bool:
-    return (
-        isinstance(key, str) and key.startswith("__")
-    ) or key in _INTERNAL_KEYS
 
 
-def _should_use_strict_uppercase(key, obj):
-    return (isinstance(key, str) and key.islower()) and getattr(
-        obj, "LOWERCASE_READ_FOR_DYNACONF", empty
-    ) is False
 
 
 def _should_load_dotenv(kwargs):
@@ -1851,8 +1488,3 @@ def _get_with_default(data: dict | list, key: str, default):
         raise AttributeError(f"Unknown data container type: {type(data)}")
 
 
-def get_unique_id():
-    # thread-safe, just in case
-    with id_counter.get_lock():
-        id_counter.value += 1
-        return id_counter.value

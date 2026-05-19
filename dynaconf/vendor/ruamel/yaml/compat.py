@@ -218,10 +218,6 @@ class Nprint(object):
         if self._file_name:
             out.close()
 
-    def set_max_print(self, i):
-        # type: (int) -> None
-        self._max_print = i
-        self._count = None
 
 
 nprint = Nprint()

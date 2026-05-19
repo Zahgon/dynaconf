@@ -306,8 +306,6 @@ class DynaconfDict(dict):
         self._validate_exclude = kwargs.pop("validate_exclude", None)
         super().__init__(*args, **kwargs)
 
-    def set(self, key: str, value: str, *args, **kwargs) -> None:
-        self[key] = value
 
     @staticmethod
     def get_environ(key, default=None):  # pragma: no cover
